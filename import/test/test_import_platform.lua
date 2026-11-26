@@ -35,7 +35,7 @@ osm2pgsql.process_node({
 })
 assert.eq(osm2pgsql.get_and_clear_imported_data(), {
   platforms = {
-    { id = 'node-123', name = 'name', bench = true, shelter = true, elevator = true, departures_board = true, surface = 'concrete', height = '0.3', bin = true, ref = '{"1","2"}', tactile_paving = true, wheelchair = true, lit = true },
+    { id = 'node-123', name = 'name', bench = true, shelter = true, elevator = true, departures_board = true, surface = 'concrete', height = '0.3', bin = true, ref = '{"1","2"}', tactile_paving = true, wheelchair = true, lit = true, mode = 'rail' },
   },
 })
 
@@ -50,7 +50,7 @@ osm2pgsql.process_node({
 })
 assert.eq(osm2pgsql.get_and_clear_imported_data(), {
   platforms = {
-    { id = 'node-123' },
+    { id = 'node-123', mode = 'rail' },
   },
 })
 
@@ -65,7 +65,7 @@ osm2pgsql.process_node({
 })
 assert.eq(osm2pgsql.get_and_clear_imported_data(), {
   platforms = {
-    { id = 'node-123' },
+    { id = 'node-123', mode = 'tram' },
   },
 })
 
@@ -80,7 +80,7 @@ osm2pgsql.process_node({
 })
 assert.eq(osm2pgsql.get_and_clear_imported_data(), {
   platforms = {
-    { id = 'node-123' },
+    { id = 'node-123', mode = 'subway' },
   },
 })
 
@@ -95,7 +95,7 @@ osm2pgsql.process_node({
 })
 assert.eq(osm2pgsql.get_and_clear_imported_data(), {
   platforms = {
-    { id = 'node-123' },
+    { id = 'node-123', mode = 'light_rail' },
   },
 })
 
@@ -204,6 +204,23 @@ osm2pgsql.process_relation({
 assert.eq(osm2pgsql.get_and_clear_imported_data(), {
   platforms = {
     { id = 'relation-123', way = way },
+  },
+})
+
+osm2pgsql.process_node({
+  id = 123,
+  type = 'node',
+  tags = {
+    ['railway'] = 'platform',
+    ['subway'] = 'yes',
+    ['layer'] = '-2',
+    ['level'] = '-1',
+  },
+  as_point = function () end,
+})
+assert.eq(osm2pgsql.get_and_clear_imported_data(), {
+  platforms = {
+    { id = 'node-123', layer = '-2', level = '-1', mode = 'subway' },
   },
 })
 

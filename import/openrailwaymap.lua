@@ -318,6 +318,9 @@ local platforms = osm2pgsql.define_table({
     { column = 'wheelchair', type = 'boolean' },
     { column = 'departures_board', type = 'boolean' },
     { column = 'tactile_paving', type = 'boolean' },
+    { column = 'layer', type = 'integer' },
+    { column = 'level', type = 'text' },
+    { column = 'mode', type = 'text' },
   },
   indexes = {
     { column = 'id', method = 'btree', unique = true },
@@ -1125,6 +1128,28 @@ function format_railway_position(item)
   return item.text .. (item.exact and (' @ ' .. item.exact) or '') .. ' (' .. item.type .. ')' .. (item.line and (' on ' .. item.line) or '')
 end
 
+-- The rail mode a platform serves, from its vehicle flags (heavy rail first when
+-- several are set). A bare railway=platform defaults to rail.
+local platform_mode_flags = {
+  { 'train', 'rail' },
+  { 'subway', 'subway' },
+  { 'light_rail', 'light_rail' },
+  { 'tram', 'tram' },
+  { 'monorail', 'monorail' },
+  { 'funicular', 'funicular' },
+}
+function platform_mode(tags)
+  for _, flag in ipairs(platform_mode_flags) do
+    if tags[flag[1]] == 'yes' then
+      return flag[2]
+    end
+  end
+  if tags.railway == 'platform' then
+    return 'rail'
+  end
+  return nil
+end
+
 function is_railway_platform(tags)
   -- Ignore non-railway platforms
   return tags.railway == 'platform'
@@ -1336,6 +1361,9 @@ function osm2pgsql.process_node(object)
       wheelchair = tags.wheelchair == 'yes' or nil,
       departures_board = tags.departures_board == 'yes' or nil,
       tactile_paving = tags.tactile_paving == 'yes' or nil,
+      layer = tags.layer,
+      level = tags.level,
+      mode = platform_mode(tags),
     })
   end
 
@@ -1601,6 +1629,9 @@ function osm2pgsql.process_way(object)
       wheelchair = tags.wheelchair == 'yes' or nil,
       departures_board = tags.departures_board == 'yes' or nil,
       tactile_paving = tags.tactile_paving == 'yes' or nil,
+      layer = tags.layer,
+      level = tags.level,
+      mode = platform_mode(tags),
     })
   end
 
@@ -1748,6 +1779,9 @@ function osm2pgsql.process_relation(object)
       wheelchair = tags.wheelchair == 'yes' or nil,
       departures_board = tags.departures_board == 'yes' or nil,
       tactile_paving = tags.tactile_paving == 'yes' or nil,
+      layer = tags.layer,
+      level = tags.level,
+      mode = platform_mode(tags),
     })
   end
 

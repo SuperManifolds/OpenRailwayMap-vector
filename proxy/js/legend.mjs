@@ -184,6 +184,40 @@ const gaugeLegends = [
   {min: 2000, legend: '2000 - 3000 mm'},
 ];
 
+const levelsMinZoom = 8;
+
+const levelLegends = [
+  {layer: -2, legend: 'Underground 2'},
+  {layer: -1, legend: 'Underground 1'},
+  {layer: 0, legend: 'Ground'},
+  {layer: 1, legend: 'Elevated 1'},
+  {layer: 2, legend: 'Elevated 2'},
+];
+
+const levelTypeLegends = [
+  {feature: 'narrow_gauge', legend: 'Narrow gauge'},
+  {feature: 'subway', legend: 'Subway'},
+  {feature: 'light_rail', legend: 'Light rail'},
+  {feature: 'monorail', legend: 'Monorail'},
+  {feature: 'tram', legend: 'Tram'},
+  {feature: 'funicular', legend: 'Funicular'},
+];
+
+const levelLegendProperties = {
+  highspeed: false,
+  feature: 'rail',
+  state: 'present',
+  usage: 'main',
+  service: null,
+  tunnel: false,
+  bridge: false,
+  layer: 0,
+  ref: null,
+  name: null,
+  track_ref: null,
+  way_length: 1.0,
+};
+
 const signalFeatures = (feature) =>
   // Generate signal features for each icon variant. For an icon variant, use the default (or last) variant of the other icon cases.
   feature.icon
@@ -2131,6 +2165,105 @@ const sourceLayers = {
           radio: value,
         },
       }))
+    },
+    levels: {
+      mapState: {
+        tracks: 'levels',
+      },
+      key: [
+        'feature',
+        'state',
+      ],
+      features: [
+        ...levelLegends.map(({layer, legend}) => ({
+          legend,
+          type: 'line',
+          minzoom: levelsMinZoom,
+          properties: {
+            ...levelLegendProperties,
+            layer,
+          },
+        })),
+        {
+          legend: 'Tunnel',
+          type: 'line',
+          minzoom: levelsMinZoom,
+          properties: {
+            ...levelLegendProperties,
+            tunnel: true,
+            layer: -1,
+          },
+        },
+        {
+          legend: 'Bridge',
+          type: 'line',
+          minzoom: levelsMinZoom,
+          properties: {
+            ...levelLegendProperties,
+            bridge: true,
+            layer: 1,
+            way_length: 100000,
+          },
+        },
+        ...levelTypeLegends.map(({feature, legend}) => ({
+          legend,
+          type: 'line',
+          minzoom: levelsMinZoom,
+          properties: {
+            ...levelLegendProperties,
+            feature,
+            usage: null,
+            layer: levelLegends[0].layer,
+          },
+          variants: levelLegends.slice(1).map(({layer}) => ({
+            properties: {
+              layer,
+            },
+          })),
+        })),
+      ],
+    },
+    levels_construction: {
+      mapState: {
+        tracks: 'levels',
+        showConstructionInfrastructure: true,
+      },
+      key: [
+        'feature',
+        'state',
+      ],
+      features: [
+        {
+          legend: 'Under construction',
+          type: 'line',
+          minzoom: 10,
+          properties: {
+            ...levelLegendProperties,
+            state: 'construction',
+          },
+        },
+      ],
+    },
+    levels_proposed: {
+      mapState: {
+        tracks: 'levels',
+        showProposedInfrastructure: true,
+      },
+      key: [
+        'feature',
+        'state',
+      ],
+      features: [
+        {
+          legend: 'Proposed railway',
+          type: 'line',
+          minzoom: 10,
+          properties: {
+            ...levelLegendProperties,
+            state: 'proposed',
+          },
+        },
+      ],
     },
   },
   'openhistoricalmap-transport_lines': {

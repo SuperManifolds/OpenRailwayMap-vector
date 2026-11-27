@@ -207,8 +207,147 @@ const razed_dasharray = [1, 5];
 const construction_dasharray = [4.5, 4.5];
 const proposed_dasharray = [1, 4];
 const present_dasharray = [100, 0];
+const tunnel_dasharray = [4, 2.5];
 
 const train_protection_construction_dasharray = [0, 2, 2, 4];
+
+// Vertical levels
+// Matches the NIMBY Rails "ORM Vertical Layers" mod: each railway type keeps its hue, deeper levels are darker and thinner, higher levels lighter and wider.
+
+const levelsMinZoom = 8;
+const levelMin = -5;
+const levelMax = 5;
+const levelGroundLightness = 0.56;
+const levelLightnessStep = 0.11;
+const levelLightnessMin = 0.20;
+const levelLightnessMax = 0.85;
+const levelGroundWidth = 2.4;
+const levelWidthStep = 0.4;
+const levelWidthMin = 1.4;
+const levelWidthMax = 4.4;
+
+const levels = Array.from({length: levelMax - levelMin + 1}, (_, index) => levelMin + index);
+
+const railwayLineLevelBand = ['case',
+  ['has', 'layer'], ['case',
+    ['<', ['number', ['get', 'layer'], 0], 0], 'underground',
+    ['>', ['number', ['get', 'layer'], 0], 0], 'elevated',
+    'ground',
+  ],
+  ['==', ['get', 'tunnel'], true], 'underground',
+  ['==', ['get', 'bridge'], true], 'elevated',
+  'ground',
+];
+
+const platformLevelBand = ['case',
+  ['has', 'layer'], ['case',
+    ['<', ['number', ['get', 'layer'], 0], 0], 'underground',
+    ['>', ['number', ['get', 'layer'], 0], 0], 'elevated',
+    'ground',
+  ],
+  'ground',
+];
+
+const levelBands = {
+  railway_line_high: railwayLineLevelBand,
+  standard_railway_platforms: platformLevelBand,
+  standard_railway_platform_edges: platformLevelBand,
+};
+
+// The level of a railway line is its layer, else -1 in a tunnel, +1 on a bridge, else 0, clamped like the railway_levels source.
+const railwayLineLevel = ['max', levelMin, ['min', levelMax,
+  ['case',
+    ['has', 'layer'], ['number', ['get', 'layer'], 0],
+    ['==', ['get', 'tunnel'], true], -1,
+    ['==', ['get', 'bridge'], true], 1,
+    0,
+  ],
+]];
+
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+// Same HLS conversion as Python's colorsys, so the colors equal the mod's
+const hexToHls = hex => {
+  const [r, g, b] = [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16) / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const lightness = (max + min) / 2;
+  if (max === min) {
+    return [0, lightness, 0];
+  }
+  const saturation = lightness <= 0.5 ? (max - min) / (max + min) : (max - min) / (2 - max - min);
+  const [rc, gc, bc] = [r, g, b].map(channel => (max - channel) / (max - min));
+  const hue = r === max ? bc - gc : g === max ? 2 + rc - bc : 4 + gc - rc;
+  return [((hue / 6) % 1 + 1) % 1, lightness, saturation];
+};
+
+const hlsToHex = (hue, lightness, saturation) => {
+  const m2 = lightness <= 0.5 ? lightness * (1 + saturation) : lightness + saturation - lightness * saturation;
+  const m1 = 2 * lightness - m2;
+  const channel = h => {
+    const wrapped = ((h % 1) + 1) % 1;
+    if (wrapped < 1 / 6) return m1 + (m2 - m1) * wrapped * 6;
+    if (wrapped < 0.5) return m2;
+    if (wrapped < 2 / 3) return m1 + (m2 - m1) * (2 / 3 - wrapped) * 6;
+    return m1;
+  };
+  // Python rounds halves to even
+  const round = value => Math.abs(value % 1) === 0.5 ? 2 * Math.round(value / 2) : Math.round(value);
+  const rgb = saturation === 0 ? [lightness, lightness, lightness] : [channel(hue + 1 / 3), channel(hue), channel(hue - 1 / 3)];
+  return `#${rgb.map(value => round(value * 255).toString(16).padStart(2, '0')).join('')}`;
+};
+
+const levelColor = (baseColor, level) => {
+  const [hue, _, saturation] = hexToHls(baseColor);
+  return hlsToHex(hue, clamp(levelGroundLightness + level * levelLightnessStep, levelLightnessMin, levelLightnessMax), saturation);
+};
+
+const railwayLineLevelColor = baseColor => ['match', railwayLineLevel,
+  ...levels.flatMap(level => [level, levelColor(baseColor, level)]),
+  levelColor(baseColor, 0),
+];
+
+const railwayLineLevelWidth = ['max', levelWidthMin, ['min', levelWidthMax,
+  ['+', levelGroundWidth, ['*', levelWidthStep, railwayLineLevel]],
+]];
+
+// Railway types in the railway_levels source
+const levelTypeColors = {
+  rail: colors.styles.standard.main,
+  narrow_gauge: colors.styles.standard.narrowGauge,
+  subway: colors.styles.standard.subway,
+  light_rail: colors.styles.standard.light_rail,
+  monorail: colors.styles.standard.monorail,
+  tram: colors.styles.standard.tram,
+  funicular: colors.styles.standard.funicular,
+};
+
+const railwayLineLevelsColor = ['match', ['get', 'feature'],
+  ...Object.entries(levelTypeColors).flatMap(([feature, color]) => [feature, railwayLineLevelColor(color)]),
+  colors.styles.standard.unknown,
+];
+
+const railwayLineGroundLevelColor = ['match', ['get', 'feature'],
+  ...Object.entries(levelTypeColors).flatMap(([feature, color]) => [feature, levelColor(color, 0)]),
+  colors.styles.standard.unknown,
+];
+
+// Gate track and platform layers by level band from zoom 8. Labels and lower zoom layers are not gated.
+const filterLevelBand = layer => {
+  const band = levelBands[layer['source-layer']];
+  if (!band || (layer.maxzoom !== undefined && layer.maxzoom <= levelsMinZoom) || (layer.layout ?? {})['text-field'] !== undefined) {
+    return layer;
+  }
+
+  const levelFilter = ['any',
+    ['<', ['zoom'], levelsMinZoom],
+    ['in', band, ['global-state', 'levels']],
+  ];
+  return {
+    ...layer,
+    filter: layer.filter ? ['all', layer.filter, levelFilter] : levelFilter,
+  };
+};
 
 // Turbo color map
 // See https://research.google/blog/turbo-an-improved-rainbow-colormap-for-visualization/
@@ -783,7 +922,7 @@ const railwayLine = (text, layers) => [
   ...layers
     .filter(({gapWidth}) => !gapWidth)
     .flatMap(duplicateLayersForDashStates)
-    .map(({id, minzoom, maxzoom, source, sourceLayer, visibility, filter, width, states, dash, sort}) => ({
+    .map(({id, minzoom, maxzoom, source, sourceLayer, visibility, filter, width, states, dash, tunnelDash, sort}) => ({
       id: `${id}_tunnel_casing`,
       type: 'line',
       minzoom,
@@ -811,19 +950,19 @@ const railwayLine = (text, layers) => [
           'visible',
         ],
         'line-join': 'round',
-        'line-cap': dash ? 'butt' : 'round',
+        'line-cap': (dash ?? tunnelDash) ? 'butt' : 'round',
         'line-sort-key': sort,
       },
       paint: {
         'line-color': colors.casing,
         'line-width': width,
         'line-gap-width': railway_casing_add,
-        'line-dasharray': dash ?? undefined,
+        'line-dasharray': dash ?? tunnelDash ?? undefined,
       },
     })),
   ...layers
     .flatMap(duplicateLayersForDashStates)
-    .map(({id, minzoom, maxzoom, source, sourceLayer, visibility, filter, width, gapWidth, color, hoverColor, states, dash, sort}) => ({
+    .map(({id, minzoom, maxzoom, source, sourceLayer, visibility, filter, width, gapWidth, color, hoverColor, states, dash, tunnelDash, sort}) => ({
       id: `${id}_tunnel_fill`,
       type: 'line',
       minzoom,
@@ -851,7 +990,7 @@ const railwayLine = (text, layers) => [
           'visible',
         ],
         'line-join': 'round',
-        'line-cap': dash ? 'butt' : 'round',
+        'line-cap': (dash ?? tunnelDash) ? 'butt' : 'round',
         'line-sort-key': sort,
       },
       paint: {
@@ -861,10 +1000,11 @@ const railwayLine = (text, layers) => [
         ],
         'line-width': width,
         'line-gap-width': gapWidth ?? undefined,
-        'line-dasharray': dash ?? undefined,
+        'line-dasharray': dash ?? tunnelDash ?? undefined,
       },
     })),
   ...layers
+    .filter(({tunnelDash}) => !tunnelDash)
     .map(({states, ...rest}) => ({ ...rest, states: Object.keys(states) }))
     .map(({id, minzoom, maxzoom, source, sourceLayer, visibility, filter, width, gapWidth, states, sort}) => ({
       id: `${id}_tunnel_cover`,
@@ -2736,6 +2876,7 @@ const layers = [
         'passenger_lines', trackLabel.ref,
         'radio', trackLabel.radio,
         'plain', trackLabel.ref,
+        'levels', trackLabel.ref,
         '',
       ],
       14,
@@ -2757,6 +2898,7 @@ const layers = [
         'passenger_lines', trackLabel.refName,
         'radio', trackLabel.radio,
         'plain', trackLabel.ref,
+        'levels', trackLabel.refName,
         '',
       ],
     ],
@@ -2784,6 +2926,7 @@ const layers = [
           ],
           'radio', radioColor,
           'plain', colors.styles.standard.plain,
+          'levels', levelColor(levelTypeColors.rail, 0),
           colors.styles.standard.unknown,
         ],
         hoverColor: ['match', ['global-state', 'tracks'],
@@ -2793,7 +2936,7 @@ const layers = [
           ],
           colors.hover.main
         ],
-        visibility: ['in', ['global-state', 'tracks'], ['literal', ['usage', 'radio', 'plain']]],
+        visibility: ['in', ['global-state', 'tracks'], ['literal', ['usage', 'radio', 'plain', 'levels']]],
       },
       {
         id: 'speed_low',
@@ -2949,7 +3092,7 @@ const layers = [
         },
         width: 2,
         filter: ['case',
-          ['in', ['global-state', 'tracks'], ['literal', ['speed', 'gauge', 'loading_gauge', 'track_class', 'axle_load', 'metre_load', 'passenger_lines']]], ['!=', ['get', 'feature'], 'ferry'],
+          ['in', ['global-state', 'tracks'], ['literal', ['speed', 'gauge', 'loading_gauge', 'track_class', 'axle_load', 'metre_load', 'passenger_lines', 'levels']]], ['!=', ['get', 'feature'], 'ferry'],
           true,
         ],
         color: ['match', ['global-state', 'tracks'],
@@ -2982,6 +3125,7 @@ const layers = [
           ],
           'radio', radioColor,
           'plain', colors.styles.standard.plain,
+          'levels', railwayLineGroundLevelColor,
           'black',
         ],
         hoverColor: ['match', ['global-state', 'tracks'],
@@ -2992,7 +3136,7 @@ const layers = [
           'speed', speedHoverColor,
           colors.hover.main,
         ],
-        visibility: ['in', ['global-state', 'tracks'], ['literal', ['usage', 'speed', 'gauge', 'loading_gauge', 'track_class', 'axle_load', 'metre_load', 'operator', 'owner', 'routes', 'passenger_lines', 'radio', 'plain']]],
+        visibility: ['in', ['global-state', 'tracks'], ['literal', ['usage', 'speed', 'gauge', 'loading_gauge', 'track_class', 'axle_load', 'metre_load', 'operator', 'owner', 'routes', 'passenger_lines', 'radio', 'plain', 'levels']]],
       },
       {
         id: 'train_protection_line_med_train_protection_construction',
@@ -3221,6 +3365,25 @@ const layers = [
           colors.hover.main,
         ],
         visibility: ['in', ['global-state', 'tracks'], ['literal', ['usage', 'speed', 'operator', 'owner', 'loading_gauge', 'track_class', 'axle_load', 'metre_load', 'routes', 'passenger_lines', 'radio', 'plain']]],
+      },
+      {
+        id: 'railway_line_high_levels',
+        minzoom: levelsMinZoom,
+        source: 'high',
+        states: {
+          present: undefined,
+          construction: construction_dasharray,
+          proposed: proposed_dasharray,
+        },
+        filter: ['in', ['get', 'feature'], ['literal', Object.keys(levelTypeColors)]],
+        sort: railwayLineLevel,
+        width: ["interpolate", ["exponential", 1.2], ["zoom"],
+          14, railwayLineLevelWidth,
+          16, ['*', 1.5, railwayLineLevelWidth],
+        ],
+        tunnelDash: tunnel_dasharray,
+        color: railwayLineLevelsColor,
+        visibility: ['==', ['global-state', 'tracks'], 'levels'],
       },
       {
         id: 'railway_line_construction_proposed',
@@ -5468,7 +5631,7 @@ const makeStyle = () => ({
     }
   ],
   version: 8,
-  layers,
+  layers: layers.map(filterLevelBand),
   state: {
     date: {
       default: defaultDate,
@@ -5539,8 +5702,12 @@ const makeStyle = () => ({
       default: [],
     },
     tracks: {
-      // Values: usage, speed, train_protection, voltage_frequency, maximum_current, power, gauge, loading_gauge, track_class, axle_load, metre_load, operator, owner, routes, passenger_lines, plain
+      // Values: usage, speed, train_protection, voltage_frequency, maximum_current, power, gauge, loading_gauge, track_class, axle_load, metre_load, operator, owner, routes, passenger_lines, plain, levels
       default: 'usage',
+    },
+    levels: {
+      // Values: underground, ground, elevated
+      default: ['underground', 'ground', 'elevated'],
     },
   },
 });

@@ -58,6 +58,13 @@ describe('home page', () => {
 
     cy.wait(3000)
     cy.screenshot()
+
+    cy.contains('.maplibregl-ctrl-preset button', 'Levels').click()
+    cy.url().should('include', 'tracks=levels')
+    cy.get('.maplibregl-ctrl-preset button.active').should('have.text', 'Levels')
+
+    cy.wait(3000)
+    cy.screenshot()
   })
 
   it('switching style, tracks', () => {
@@ -140,6 +147,73 @@ describe('home page', () => {
       .click()
 
     cy.url().should('include', 'tracks=passenger_lines')
+  })
+
+  it('switching style, tracks, levels', () => {
+    // The last tracks option is covered by the attribution at the default viewport height
+    cy.viewport(1280, 900)
+    cy.visit('/#view=14/51.505/-0.12')
+
+    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Tracks').click()
+
+    cy.contains('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button', 'Tracks')
+      .contains('button', 'Levels')
+      .click()
+
+    cy.url().should('include', 'tracks=levels')
+  })
+
+  it('switching style, levels', () => {
+    cy.visit('/#view=14/51.505/-0.12')
+
+    const levelsButton = () => cy.get('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button:has(.icon-levels)')
+
+    levelsButton().click()
+    levelsButton().find('.maplibregl-ctrl-style-popup-container').should('be.visible')
+    levelsButton().find('button.active').should('have.length', 3)
+
+    levelsButton()
+      .contains('button', 'Ground')
+      .click()
+
+    cy.url().should('include', 'levels=[underground,elevated]')
+
+    levelsButton()
+      .contains('button', 'Elevated')
+      .click()
+
+    cy.url().should('include', 'levels=[underground]')
+
+    cy.wait(3000)
+    cy.screenshot()
+
+    cy.reload()
+
+    cy.url().should('include', 'levels=[underground]')
+    levelsButton().click()
+    levelsButton().find('button.active').should('have.length', 1).and('contain.text', 'Underground')
+
+    levelsButton()
+      .contains('button', 'Underground')
+      .click()
+
+    cy.url().should('include', 'levels=[]')
+    levelsButton().should('have.class', 'disabled')
+
+    levelsButton()
+      .contains('button', 'Ground')
+      .click()
+
+    levelsButton()
+      .contains('button', 'Elevated')
+      .click()
+
+    levelsButton()
+      .contains('button', 'Underground')
+      .click()
+
+    cy.url().should('not.include', 'levels=')
+    levelsButton().should('not.have.class', 'disabled')
   })
 
   it('switching style, stations', () => {
@@ -464,6 +538,12 @@ describe('home page', () => {
 
     cy.contains('.maplibregl-ctrl-preset button', 'Routes').click()
     cy.url().should('include', 'tracks=routes')
+
+    cy.wait(3000)
+    cy.screenshot()
+
+    cy.contains('.maplibregl-ctrl-preset button', 'Levels').click()
+    cy.url().should('include', 'tracks=levels')
 
     cy.wait(3000)
     cy.screenshot()

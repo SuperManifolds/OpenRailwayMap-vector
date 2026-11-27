@@ -496,6 +496,8 @@ function removeDomElement(node) {
 const globalMinZoom = 1;
 const globalMaxZoom = 20;
 
+const allLevels = ['underground', 'ground', 'elevated'];
+
 const knownStyles = {
   standard: {
     name: 'Infrastructure',
@@ -595,6 +597,20 @@ const knownStyles = {
       signals: [],
     },
   },
+  levels: {
+    name: 'Levels',
+    style: {
+      tracks: 'levels',
+      stations: 'station',
+      pois: [],
+      platforms: 'plain',
+      substations: 'none',
+      boxes: 'none',
+      catenaries: 'none',
+      switches: 'none',
+      signals: [],
+    },
+  },
 };
 const styleElements = [
   {
@@ -669,6 +685,30 @@ const styleElements = [
       {
         name: 'Plain',
         value: 'plain',
+      },
+      {
+        name: 'Levels',
+        value: 'levels',
+      },
+    ],
+  },
+  {
+    name: 'Levels',
+    key: 'levels',
+    defaultValue: allLevels,
+    multiple: true,
+    values: [
+      {
+        name: 'Underground',
+        value: 'underground',
+      },
+      {
+        name: 'Ground',
+        value: 'ground',
+      },
+      {
+        name: 'Elevated',
+        value: 'elevated',
       },
     ],
   },
@@ -2393,11 +2433,12 @@ class LegendControl {
       return;
     }
 
-    // Do not include bearing and pitch in legend map state
+    // Do not include bearing, pitch and level filter in legend map state
     const mapGlobalState = {
       ...this.map.getGlobalState(),
       bearing: 0.0,
       pitched: false,
+      levels: allLevels,
     };
 
     const legendConfiguration = configuration.legendConfiguration ?? defaultConfiguration.legendConfiguration;

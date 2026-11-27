@@ -6,8 +6,6 @@ describe('home page', () => {
   it('switching presets (light mode)', () => {
     cy.visit('/#view=9.88/52.5134/13.4024')
 
-    cy.contains('.maplibregl-ctrl-preset button', 'Presets').click()
-
     cy.contains('.maplibregl-ctrl-preset button', 'Infrastructure').click()
     cy.url().should('not.include', 'tracks=')
 
@@ -433,8 +431,6 @@ describe('home page', () => {
     cy.get('.maplibregl-ctrl-date input[type=range]').invoke('val', (new Date()).getFullYear()).trigger('input').trigger('change')
     cy.get('.date-display').should('have.value', 'present')
     cy.url().should('not.include', 'date=')
-
-    cy.contains('.maplibregl-ctrl-preset button', 'Presets').click()
 
     cy.contains('.maplibregl-ctrl-preset button', 'Speed').click()
     cy.url().should('include', 'tracks=speed')

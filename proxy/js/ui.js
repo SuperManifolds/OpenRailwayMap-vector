@@ -1768,30 +1768,11 @@ class StyleControl {
       })
     })
 
-    const presetButton = createDomElement('button', 'maplibregl-ctrl-style-popup-button', presetContainer);
-    presetButton.onclick = () => {
-      if (presetButton.classList.contains('active')) {
-        presetButton.classList.remove('active')
-      } else {
-        this._container.querySelectorAll('.maplibregl-ctrl-style-popup-button.active').forEach(activeButton => activeButton.classList.remove('active'))
-        presetButton.classList.add('active')
-      }
-    }
-
-    const presetButtonIcon = createDomElement('span', `maplibregl-ctrl-style-popup-button-icon icon-preset`, presetButton);
-    presetButtonIcon.title = 'Presets'
-
-    const selectionContainer = createDomElement('div', 'maplibregl-ctrl-style-popup-container', presetButton);
-
-    const presetButtonLabelSelectionContainer = createDomElement('label', '', selectionContainer);
-    presetButtonLabelSelectionContainer.innerText = 'Presets'
-
     Object.entries(this.options.presets).forEach(([preset, {name, style}]) => {
       const presetActive = this.currentPreset === preset;
-      const valueButton = createDomElement('button', presetActive ? 'active' : '', selectionContainer);
-      valueButton.onclick = e => {
-        e.stopPropagation();
-
+      const presetButton = createDomElement('button', presetActive ? 'active' : '', presetContainer);
+      presetButton.innerText = name;
+      presetButton.onclick = () => {
         const changes = Object.fromEntries(
           Object.keys(style)
             .filter(key => this.currentStyle[key] && style[key] && (this.options.styleOptions.find(it => it.key === key).multiple ? !setsEqual(new Set(style[key]), new Set(this.currentStyle[key])) : this.currentStyle[key] !== style[key]))
@@ -1804,12 +1785,7 @@ class StyleControl {
         }
       }
 
-      const valueButtonLabel = createDomElement('label', '', valueButton);
-      valueButtonLabel.innerText = name;
-
-      createDomElement('span', 'active-indicator', valueButton);
-
-      this.presetButtons[preset] = valueButton;
+      this.presetButtons[preset] = presetButton;
     })
 
     return this._container;

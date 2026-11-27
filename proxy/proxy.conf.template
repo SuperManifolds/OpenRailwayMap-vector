@@ -106,6 +106,14 @@ server {
     add_header Cache-Control "public, max-age=${CLIENT_CACHE_TTL_ASSETS_FRESH}, stale-if-error=${CLIENT_CACHE_TTL_ASSETS_STALE}";
   }
 
+  location = /levels.json {
+    default_type application/json;
+    expires ${CLIENT_CACHE_TTL_ASSETS_FRESH}s;
+    add_header Cache-Control "public, max-age=${CLIENT_CACHE_TTL_ASSETS_FRESH}, stale-if-error=${CLIENT_CACHE_TTL_ASSETS_STALE}";
+    add_header Access-Control-Allow-Origin *;
+    return 200 '{"tilejson":"3.0.0","name":"OpenRailwayMap levels","description":"OpenRailwayMap vertical levels","attribution":"© OpenRailwayMap contributors | © OpenStreetMap contributors","scheme":"xyz","tiles":["${PUBLIC_PROTOCOL}://${PUBLIC_HOST}/railway_levels/{z}/{x}/{y}"],"minzoom":8,"maxzoom":14,"vector_layers":[{"id":"Underground5","fields":{"railway":"String","mode":"String","lifecycle":"String","tunnel":"String","bridge":"String","name":"String","ref":"String"}},{"id":"Underground4","fields":{"railway":"String","mode":"String","lifecycle":"String","tunnel":"String","bridge":"String","name":"String","ref":"String"}},{"id":"Underground3","fields":{"railway":"String","mode":"String","lifecycle":"String","tunnel":"String","bridge":"String","name":"String","ref":"String"}},{"id":"Underground2","fields":{"railway":"String","mode":"String","lifecycle":"String","tunnel":"String","bridge":"String","name":"String","ref":"String"}},{"id":"Underground1","fields":{"railway":"String","mode":"String","lifecycle":"String","tunnel":"String","bridge":"String","name":"String","ref":"String"}},{"id":"Ground","fields":{"railway":"String","mode":"String","lifecycle":"String","tunnel":"String","bridge":"String","name":"String","ref":"String"}},{"id":"Elevated1","fields":{"railway":"String","mode":"String","lifecycle":"String","tunnel":"String","bridge":"String","name":"String","ref":"String"}},{"id":"Elevated2","fields":{"railway":"String","mode":"String","lifecycle":"String","tunnel":"String","bridge":"String","name":"String","ref":"String"}},{"id":"Elevated3","fields":{"railway":"String","mode":"String","lifecycle":"String","tunnel":"String","bridge":"String","name":"String","ref":"String"}},{"id":"Elevated4","fields":{"railway":"String","mode":"String","lifecycle":"String","tunnel":"String","bridge":"String","name":"String","ref":"String"}},{"id":"Elevated5","fields":{"railway":"String","mode":"String","lifecycle":"String","tunnel":"String","bridge":"String","name":"String","ref":"String"}}]}';
+  }
+
   location = /preset.zip {
     root /etc/nginx/public;
     expires ${CLIENT_CACHE_TTL_ASSETS_FRESH}s;
@@ -149,6 +157,30 @@ server {
   }
 
   location ~ ^/((standard_railway_line_low|speed_railway_line_low|signals_railway_line_low|electrification_railway_line_low|track_railway_line_low|operator_railway_line_low|route_railway_line_low|standard_railway_text_stations_low|standard_railway_text_stations_med|railway_line_high,railway_text_km|standard_railway_text_stations,standard_railway_grouped_stations,standard_railway_grouped_station_areas,standard_station_entrances,standard_railway_stop_positions,standard_interlocking,standard_interlocking_text|standard_railway_switch_ref|standard_railway_platforms,standard_railway_platform_edges|railway_signals|signals_signal_boxes|electrification_catenary|electrification_substation|points_of_interest,points_of_interest_areas,level_crossings_grouped,level_crossings_grouped_buffered)(/[0-9]+/[0-9]+/[0-9]+)?|(sprite|sdf_sprite)/symbols(@2x)?.(json|png))$ {
+    set $upstream http://${TILES_UPSTREAM};
+    proxy_pass $upstream;
+    proxy_http_version 1.1;
+    proxy_cache cache;
+    proxy_cache_lock on;
+    proxy_cache_lock_age 1m;
+    proxy_cache_revalidate on;
+    proxy_cache_valid 200 204 302 404 ${NGINX_CACHE_TTL}s;
+    proxy_cache_use_stale error timeout http_500 http_502 http_503 http_504;
+    proxy_set_header X-Rewrite-URL $uri;
+    proxy_set_header X-Forwarded-Host ${PUBLIC_HOST};
+    proxy_set_header X-Forwarded-Proto ${PUBLIC_PROTOCOL};
+    proxy_read_timeout 600;
+    proxy_redirect off;
+
+    if ($block_referrer) {
+      return 403;
+    }
+
+    add_header X-Cache-Status $upstream_cache_status;
+    add_header Cache-Control "public, max-age=${CLIENT_CACHE_TTL_TILES_FRESH}, stale-if-error=${CLIENT_CACHE_TTL_TILES_STALE}";
+  }
+
+  location ~ ^/railway_levels(/[0-9]+/[0-9]+/[0-9]+)?$ {
     set $upstream http://${TILES_UPSTREAM};
     proxy_pass $upstream;
     proxy_http_version 1.1;

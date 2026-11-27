@@ -31,6 +31,8 @@ const futureInfrastructureConstructionControl = document.getElementById('futureI
 const futureInfrastructureConstructionProposedControl = document.getElementById('futureInfrastructureConstructionProposed');
 const editorIDControl =  document.getElementById('editorID');
 const editorJOSMControl =  document.getElementById('editorJOSM');
+const presetTabsEnabledControl = document.getElementById('presetTabsEnabled');
+const presetTabsDisabledControl = document.getElementById('presetTabsDisabled');
 const localizationDisabledControl =  document.getElementById('localizationDisabled');
 const localizationAutomaticControl =  document.getElementById('localizationAutomatic');
 const localizationCustomControl =  document.getElementById('localizationCustom');
@@ -340,6 +342,12 @@ function showConfiguration(tab) {
     editorIDControl.checked = true;
   }
 
+  if ((configuration.presetTabs ?? defaultConfiguration.presetTabs) === 'enabled') {
+    presetTabsEnabledControl.checked = true;
+  } else {
+    presetTabsDisabledControl.checked = true;
+  }
+
   const stationLowZoomLabel = configuration.stationLowZoomLabel ?? defaultConfiguration.stationLowZoomLabel
   if (stationLowZoomLabel === 'label') {
     stationLabelReferenceControl.checked = true
@@ -496,7 +504,26 @@ function removeDomElement(node) {
 const globalMinZoom = 1;
 const globalMaxZoom = 20;
 
-const allLevels = ['underground', 'ground', 'elevated'];
+// Level bands with their levels, nearest to the ground first. Names follow the NIMBY Rails mod layers Underground1 to Elevated5.
+const levelGroups = [
+  {
+    name: 'Underground',
+    value: 'underground',
+    values: [-1, -2, -3, -4, -5].map(level => ({name: `Underground ${-level}`, value: String(level)})),
+  },
+  {
+    name: 'Ground',
+    value: 'ground',
+    values: [{name: 'Ground', value: '0'}],
+  },
+  {
+    name: 'Elevated',
+    value: 'elevated',
+    values: [1, 2, 3, 4, 5].map(level => ({name: `Elevated ${level}`, value: String(level)})),
+  },
+];
+const levelValues = levelGroups.flatMap(({values}) => values);
+const allLevels = levelValues.map(({value}) => value);
 
 const knownStyles = {
   standard: {
@@ -697,20 +724,8 @@ const styleElements = [
     key: 'levels',
     defaultValue: allLevels,
     multiple: true,
-    values: [
-      {
-        name: 'Underground',
-        value: 'underground',
-      },
-      {
-        name: 'Ground',
-        value: 'ground',
-      },
-      {
-        name: 'Elevated',
-        value: 'elevated',
-      },
-    ],
+    values: levelValues,
+    groups: levelGroups,
   },
   {
     name: 'Stations',
@@ -964,13 +979,15 @@ function updateStyleParameter(hashObject) {
   const migratedStyle = hashObject.style && knownStyles[hashObject.style] ? knownStyles[hashObject.style].style : {};
   const hashStyle = Object.fromEntries(
     styleElements
-      .map(({key, values, multiple}) => {
+      .map(({key, values, multiple, groups}) => {
         if (hashObject[key]) {
           if (multiple) {
-            if (!hashObject[key].match(/\[[a-z_,]*\]/)) {
+            if (!hashObject[key].match(/\[[a-z0-9_,-]*\]/)) {
               return null;
             } else {
+              // A group value, like a level band, selects all values of the group
               const split = hashObject[key].slice(1, -1).split(',').map(it => it.trim())
+                .flatMap(element => (groups ?? []).find(({value}) => value === element)?.values.map(({value}) => value) ?? [element])
               const match = values.filter(({value}) => split.some(element => element === value)).map(({value}) => value)
               return [key, match];
             }
@@ -1261,6 +1278,11 @@ function updateTheme() {
 
 function onEditorChange(editor) {
   updateConfiguration('editor', editor);
+}
+
+function onPresetTabsChange(presetTabs) {
+  updateConfiguration('presetTabs', presetTabs);
+  styleControl.setPresetTabs(presetTabs === 'enabled');
 }
 
 function onHistoricalInfrastructureChange(historicalInfrastructure) {
@@ -1565,6 +1587,7 @@ const defaultConfiguration = {
   localization: 'automatic',
   legendConfiguration: 'all',
   legendCountry: null,
+  presetTabs: 'enabled',
 };
 let configuration = readConfiguration(localStorage);
 configuration = migrateConfiguration(localStorage, configuration);
@@ -1734,6 +1757,7 @@ class StyleControl {
       ?.[0] ?? null;
     this.styleButtons = {}
     this.styleValueButtons = {}
+    this.styleGroupButtons = {}
     this.presetButtons = {}
   }
 
@@ -1741,7 +1765,8 @@ class StyleControl {
     this._map = map;
     this._container = createDomElement('div', 'maplibregl-ctrl maplibregl-ctrl-group maplibregl-ctrl-group-style');
     const styleContainer = createDomElement('div', 'maplibregl-ctrl-style hide-mobile-show-desktop', this._container);
-    const presetContainer = createDomElement('div', 'maplibregl-ctrl-preset hide-mobile-show-desktop', this._container);
+    this._presetContainer = createDomElement('div', 'maplibregl-ctrl-preset hide-mobile-show-desktop', this._container);
+    const presetContainer = this._presetContainer;
 
     const container = createDomElement('button', 'maplibregl-ctrl-style-toggle', this._container);
     container.onclick = () => {
@@ -1753,7 +1778,7 @@ class StyleControl {
     const icon = createDomElement('span', 'maplibregl-ctrl-icon', container);
     icon.title = 'Select map style'
 
-    this.options.styleOptions.forEach(({name, icon, key, values, defaultValue, disabledValue, multiple}) => {
+    this.options.styleOptions.forEach(({name, icon, key, values, defaultValue, disabledValue, multiple, groups}) => {
       const initialValue = this.currentStyle[key];
       const initiallyDisabled = multiple ? initialValue.length === 0 : (disabledValue && initialValue === disabledValue);
 
@@ -1777,58 +1802,185 @@ class StyleControl {
 
       this.styleButtons[key] = button;
       this.styleValueButtons[key] = {};
-      values.forEach(({name, value}) => {
-        const valueButton = createDomElement('button', (multiple ? initialValue.some(it => it === value) : initialValue === value) ? 'active' : '', selectionContainer);
-        valueButton.onclick = e => {
-          e.stopPropagation();
-
-          if (multiple) {
-            const currentValue = this.currentStyle[key] ?? [];
-            if (currentValue.some(it => it === value)) {
-              this.selectStyleOptions({[key]: currentValue.filter(it => it !== value)});
-              this.options.onStyleChange({[key]: currentValue.filter(it => it !== value)});
-            } else {
-              this.selectStyleOptions({[key]: currentValue.concat([value])});
-              this.options.onStyleChange({[key]: currentValue.concat([value])});
-            }
-          } else {
-            if (this.currentStyle[key] !== value) {
-              this.selectStyleOptions({[key]: value});
-              this.options.onStyleChange({[key]: value});
-            }
-          }
-        }
-
-        const valueButtonLabel = createDomElement('label', '', valueButton);
-        valueButtonLabel.innerText = name;
-
-        createDomElement('span', 'active-indicator', valueButton);
-
-        this.styleValueButtons[key][value] = valueButton;
-      })
+      if (groups) {
+        this.styleGroupButtons[key] = {};
+        groups.forEach(group => this.addStyleValueGroup(key, values, group, selectionContainer));
+        this.updateStyleGroupButtons(key);
+      } else {
+        values.forEach(value => this.addStyleValueButton(key, multiple, value, selectionContainer));
+      }
     })
 
-    Object.entries(this.options.presets).forEach(([preset, {name, style}]) => {
+    this.addPresets();
+
+    return this._container;
+  }
+
+  addStyleValueButton(key, multiple, {name, value}, selectionContainer) {
+    const initialValue = this.currentStyle[key];
+    const valueButton = createDomElement('button', (multiple ? initialValue.some(it => it === value) : initialValue === value) ? 'active' : '', selectionContainer);
+    valueButton.onclick = e => {
+      e.stopPropagation();
+
+      if (multiple) {
+        const currentValue = this.currentStyle[key] ?? [];
+        if (currentValue.some(it => it === value)) {
+          this.selectStyleOptions({[key]: currentValue.filter(it => it !== value)});
+          this.options.onStyleChange({[key]: currentValue.filter(it => it !== value)});
+        } else {
+          this.selectStyleOptions({[key]: currentValue.concat([value])});
+          this.options.onStyleChange({[key]: currentValue.concat([value])});
+        }
+      } else {
+        if (this.currentStyle[key] !== value) {
+          this.selectStyleOptions({[key]: value});
+          this.options.onStyleChange({[key]: value});
+        }
+      }
+    }
+
+    const valueButtonLabel = createDomElement('label', '', valueButton);
+    valueButtonLabel.innerText = name;
+
+    createDomElement('span', 'active-indicator', valueButton);
+
+    this.styleValueButtons[key][value] = valueButton;
+  }
+
+  // A group row toggles all values of the group, and expands to show the single values
+  addStyleValueGroup(key, values, group, selectionContainer) {
+    const groupValues = group.values.map(({value}) => value);
+
+    const groupRow = createDomElement('div', 'maplibregl-ctrl-style-popup-group', selectionContainer);
+
+    if (groupValues.length > 1) {
+      const expandButton = createDomElement('button', 'maplibregl-ctrl-style-popup-group-expand', groupRow);
+      expandButton.title = `Show ${group.name} levels`;
+      expandButton.setAttribute('aria-expanded', 'false');
+      expandButton.onclick = e => {
+        e.stopPropagation();
+        const expanded = groupRow.classList.toggle('expanded');
+        expandButton.setAttribute('aria-expanded', String(expanded));
+      }
+    } else {
+      createDomElement('span', 'maplibregl-ctrl-style-popup-group-expand', groupRow);
+    }
+
+    const groupButton = createDomElement('button', '', groupRow);
+    groupButton.onclick = e => {
+      e.stopPropagation();
+
+      const currentValue = this.currentStyle[key] ?? [];
+      const groupSelected = groupValues.every(value => currentValue.includes(value));
+      const selection = values
+        .map(({value}) => value)
+        .filter(value => groupValues.includes(value) ? !groupSelected : currentValue.includes(value));
+      this.selectStyleOptions({[key]: selection});
+      this.options.onStyleChange({[key]: selection});
+    }
+
+    const groupButtonLabel = createDomElement('label', '', groupButton);
+    groupButtonLabel.innerText = group.name;
+
+    createDomElement('span', 'active-indicator', groupButton);
+
+    this.styleGroupButtons[key][group.value] = {button: groupButton, values: groupValues};
+
+    if (groupValues.length > 1) {
+      const groupValuesContainer = createDomElement('div', 'maplibregl-ctrl-style-popup-group-values', selectionContainer);
+      group.values.forEach(value => this.addStyleValueButton(key, true, value, groupValuesContainer));
+    }
+  }
+
+  updateStyleGroupButtons(key) {
+    const currentValue = this.currentStyle[key] ?? [];
+    Object.values(this.styleGroupButtons[key] ?? {}).forEach(({button, values}) => {
+      const selectedCount = values.filter(value => currentValue.includes(value)).length;
+      button.classList.toggle('active', selectedCount === values.length);
+      button.classList.toggle('partial', selectedCount > 0 && selectedCount < values.length);
+    });
+  }
+
+  // Presets show as tabs, or as the star menu when the preset tabs are disabled in the configuration
+  addPresets() {
+    this._presetContainer.replaceChildren();
+    this.presetButtons = {};
+    this._container.classList.toggle('preset-tabs', this.options.presetTabs);
+
+    if (this.options.presetTabs) {
+      this.addPresetTabs(this._presetContainer);
+    } else {
+      this.addPresetMenu(this._presetContainer);
+    }
+  }
+
+  setPresetTabs(presetTabs) {
+    this.options.presetTabs = presetTabs;
+    if (this._container) {
+      this.addPresets();
+    }
+  }
+
+  addPresetTabs(presetContainer) {
+    Object.entries(this.options.presets).forEach(([preset, {name}]) => {
       const presetActive = this.currentPreset === preset;
       const presetButton = createDomElement('button', presetActive ? 'active' : '', presetContainer);
       presetButton.innerText = name;
-      presetButton.onclick = () => {
-        const changes = Object.fromEntries(
-          Object.keys(style)
-            .filter(key => this.currentStyle[key] && style[key] && (this.options.styleOptions.find(it => it.key === key).multiple ? !setsEqual(new Set(style[key]), new Set(this.currentStyle[key])) : this.currentStyle[key] !== style[key]))
-            .map(key => [key, style[key]])
-        );
-
-        if (Object.keys(changes).length > 0) {
-          this.selectPreset(preset);
-          this.options.onStyleChange(changes)
-        }
-      }
+      presetButton.onclick = () => this.applyPreset(preset);
 
       this.presetButtons[preset] = presetButton;
     })
+  }
 
-    return this._container;
+  addPresetMenu(presetContainer) {
+    const presetButton = createDomElement('button', 'maplibregl-ctrl-style-popup-button', presetContainer);
+    presetButton.onclick = () => {
+      if (presetButton.classList.contains('active')) {
+        presetButton.classList.remove('active')
+      } else {
+        this._container.querySelectorAll('.maplibregl-ctrl-style-popup-button.active').forEach(activeButton => activeButton.classList.remove('active'))
+        presetButton.classList.add('active')
+      }
+    }
+
+    const presetButtonIcon = createDomElement('span', `maplibregl-ctrl-style-popup-button-icon icon-preset`, presetButton);
+    presetButtonIcon.title = 'Presets'
+
+    const selectionContainer = createDomElement('div', 'maplibregl-ctrl-style-popup-container', presetButton);
+
+    const presetButtonLabelSelectionContainer = createDomElement('label', '', selectionContainer);
+    presetButtonLabelSelectionContainer.innerText = 'Presets'
+
+    Object.entries(this.options.presets).forEach(([preset, {name}]) => {
+      const presetActive = this.currentPreset === preset;
+      const valueButton = createDomElement('button', presetActive ? 'active' : '', selectionContainer);
+      valueButton.onclick = e => {
+        e.stopPropagation();
+
+        this.applyPreset(preset);
+      }
+
+      const valueButtonLabel = createDomElement('label', '', valueButton);
+      valueButtonLabel.innerText = name;
+
+      createDomElement('span', 'active-indicator', valueButton);
+
+      this.presetButtons[preset] = valueButton;
+    })
+  }
+
+  applyPreset(preset) {
+    const {style} = this.options.presets[preset];
+    const changes = Object.fromEntries(
+      Object.keys(style)
+        .filter(key => this.currentStyle[key] && style[key] && (this.options.styleOptions.find(it => it.key === key).multiple ? !setsEqual(new Set(style[key]), new Set(this.currentStyle[key])) : this.currentStyle[key] !== style[key]))
+        .map(key => [key, style[key]])
+    );
+
+    if (Object.keys(changes).length > 0) {
+      this.selectPreset(preset);
+      this.options.onStyleChange(changes)
+    }
   }
 
   onRemove() {
@@ -1840,6 +1992,7 @@ class StyleControl {
     this.presetButtons = {};
     this.styleButtons = {};
     this.styleValueButtons = {};
+    this.styleGroupButtons = {};
   }
 
   selectPreset(selectedPreset) {
@@ -1892,6 +2045,7 @@ class StyleControl {
             });
 
           this.currentStyle[selectedKey] = selectedValue;
+          this.updateStyleGroupButtons(selectedKey);
 
           return [[selectedKey, selectedValue]]
         })
@@ -2819,6 +2973,7 @@ const dateControl = new DateControl({
 const styleControl = new StyleControl({
   initialSelection: selectedStyle,
   presets: knownStyles,
+  presetTabs: (configuration.presetTabs ?? defaultConfiguration.presetTabs) === 'enabled',
   onStyleChange: changes => onStyleChange(),
   styleOptions: styleElements,
 });

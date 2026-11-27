@@ -167,53 +167,126 @@ describe('home page', () => {
     cy.visit('/#view=14/51.505/-0.12')
 
     const levelsButton = () => cy.get('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button:has(.icon-levels)')
+    const groupButton = name => levelsButton().contains('.maplibregl-ctrl-style-popup-group > button', new RegExp(`^${name}$`))
+    const levelButton = name => levelsButton().contains('.maplibregl-ctrl-style-popup-group-values > button', new RegExp(`^${name}$`))
 
     levelsButton().click()
     levelsButton().find('.maplibregl-ctrl-style-popup-container').should('be.visible')
-    levelsButton().find('button.active').should('have.length', 3)
+    levelsButton().find('.maplibregl-ctrl-style-popup-group > button.active').should('have.length', 3)
+    levelsButton().find('.maplibregl-ctrl-style-popup-group-values').should('not.be.visible')
 
-    levelsButton()
-      .contains('button', 'Ground')
-      .click()
+    groupButton('Ground').click()
 
-    cy.url().should('include', 'levels=[underground,elevated]')
+    cy.url().should('include', 'levels=[-1,-2,-3,-4,-5,1,2,3,4,5]')
+    groupButton('Ground').should('not.have.class', 'active')
 
-    levelsButton()
-      .contains('button', 'Elevated')
-      .click()
+    groupButton('Elevated').click()
 
-    cy.url().should('include', 'levels=[underground]')
+    cy.url().should('include', 'levels=[-1,-2,-3,-4,-5]')
+
+    // Underground levels list nearest to the ground first
+    levelsButton().find('.maplibregl-ctrl-style-popup-group-expand').first().click()
+    levelsButton().find('.maplibregl-ctrl-style-popup-group-values').first().should('be.visible')
+      .find('button')
+      .then(buttons => [...buttons].map(button => button.innerText))
+      .should('deep.equal', ['Underground 1', 'Underground 2', 'Underground 3', 'Underground 4', 'Underground 5'])
+
+    levelButton('Underground 2').click()
+
+    cy.url().should('include', 'levels=[-1,-3,-4,-5]')
+    groupButton('Underground').should('have.class', 'partial').and('not.have.class', 'active')
 
     cy.wait(3000)
     cy.screenshot()
 
     cy.reload()
 
-    cy.url().should('include', 'levels=[underground]')
+    cy.url().should('include', 'levels=[-1,-3,-4,-5]')
     levelsButton().click()
-    levelsButton().find('button.active').should('have.length', 1).and('contain.text', 'Underground')
+    groupButton('Underground').should('have.class', 'partial')
+    levelsButton().find('.maplibregl-ctrl-style-popup-group-values > button.active').should('have.length', 4)
 
-    levelsButton()
-      .contains('button', 'Underground')
-      .click()
+    groupButton('Underground').click()
+
+    cy.url().should('include', 'levels=[-1,-2,-3,-4,-5]')
+    groupButton('Underground').should('have.class', 'active').and('not.have.class', 'partial')
+
+    groupButton('Underground').click()
 
     cy.url().should('include', 'levels=[]')
     levelsButton().should('have.class', 'disabled')
 
-    levelsButton()
-      .contains('button', 'Ground')
-      .click()
+    levelsButton().find('.maplibregl-ctrl-style-popup-group-expand').last().click()
+    levelButton('Elevated 2').click()
 
-    levelsButton()
-      .contains('button', 'Elevated')
-      .click()
+    cy.url().should('include', 'levels=[2]')
+    groupButton('Elevated').should('have.class', 'partial')
+    levelsButton().should('not.have.class', 'disabled')
 
-    levelsButton()
-      .contains('button', 'Underground')
-      .click()
+    groupButton('Elevated').click()
+    groupButton('Ground').click()
+    groupButton('Underground').click()
 
     cy.url().should('not.include', 'levels=')
-    levelsButton().should('not.have.class', 'disabled')
+    levelsButton().find('.maplibregl-ctrl-style-popup-group > button.active').should('have.length', 3)
+  })
+
+  it('switching style, levels, band URL', () => {
+    cy.visit('/#view=14/51.505/-0.12&levels=[underground]')
+
+    const levelsButton = () => cy.get('.maplibregl-ctrl-style .maplibregl-ctrl-style-popup-button:has(.icon-levels)')
+
+    cy.url().should('include', 'levels=[-1,-2,-3,-4,-5]')
+    levelsButton().click()
+    levelsButton().find('.maplibregl-ctrl-style-popup-group > button.active').should('have.length', 1).and('have.text', 'Underground')
+    levelsButton().find('.maplibregl-ctrl-style-popup-group-values > button.active').should('have.length', 5)
+
+    cy.visit('/#view=14/51.505/-0.12&levels=[ground,elevated]')
+    cy.reload()
+
+    cy.url().should('include', 'levels=[0,1,2,3,4,5]')
+    levelsButton().click()
+    levelsButton().find('.maplibregl-ctrl-style-popup-group > button.active').should('have.length', 2)
+  })
+
+  it('preset tabs configuration', () => {
+    cy.visit('/#view=9.88/52.5134/13.4024')
+
+    cy.get('.maplibregl-ctrl-preset .icon-preset').should('not.exist')
+    cy.contains('.maplibregl-ctrl-preset > button', 'Speed').click()
+    cy.url().should('include', 'tracks=speed')
+
+    cy.get('.maplibregl-ctrl-configuration').click()
+    cy.contains('Map configuration').should('be.visible')
+    cy.get('label[for=presetTabsDisabled]').click()
+    cy.get('#configuration-backdrop .btn-close').click()
+
+    cy.get('.maplibregl-ctrl-preset > button').should('have.length', 1)
+    cy.get('.maplibregl-ctrl-preset .icon-preset').should('exist')
+    cy.get('.maplibregl-ctrl-preset button.active:not(.maplibregl-ctrl-style-popup-button)').should('have.text', 'Speed')
+
+    cy.get('.maplibregl-ctrl-preset .maplibregl-ctrl-style-popup-button').click()
+    cy.contains('.maplibregl-ctrl-preset .maplibregl-ctrl-style-popup-container button', 'Levels').click()
+    cy.url().should('include', 'tracks=levels')
+    cy.get('.maplibregl-ctrl-preset button.active:not(.maplibregl-ctrl-style-popup-button)').should('have.text', 'Levels')
+
+    cy.wait(3000)
+    cy.screenshot()
+
+    cy.reload()
+
+    cy.get('.maplibregl-ctrl-preset .icon-preset').should('exist')
+    cy.get('.maplibregl-ctrl-preset button.active:not(.maplibregl-ctrl-style-popup-button)').should('have.text', 'Levels')
+
+    cy.get('.maplibregl-ctrl-configuration').click()
+    cy.get('#presetTabsDisabled').should('be.checked')
+    cy.get('label[for=presetTabsEnabled]').click()
+    cy.get('#configuration-backdrop .btn-close').click()
+
+    cy.get('.maplibregl-ctrl-preset .icon-preset').should('not.exist')
+    cy.get('.maplibregl-ctrl-preset > button.active').should('have.text', 'Levels')
+    cy.contains('.maplibregl-ctrl-preset > button', 'Infrastructure').click()
+    cy.url().should('not.include', 'tracks=')
   })
 
   it('switching style, stations', () => {

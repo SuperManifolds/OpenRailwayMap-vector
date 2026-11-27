@@ -248,12 +248,6 @@ const platformLevelBand = ['case',
   'ground',
 ];
 
-const levelBands = {
-  railway_line_high: railwayLineLevelBand,
-  standard_railway_platforms: platformLevelBand,
-  standard_railway_platform_edges: platformLevelBand,
-};
-
 // The level of a railway line is its layer, else -1 in a tunnel, +1 on a bridge, else 0, clamped like the railway_levels source.
 const railwayLineLevel = ['max', levelMin, ['min', levelMax,
   ['case',
@@ -263,6 +257,22 @@ const railwayLineLevel = ['max', levelMin, ['min', levelMax,
     0,
   ],
 ]];
+
+const platformLevel = ['max', levelMin, ['min', levelMax,
+  ['case',
+    ['has', 'layer'], ['number', ['get', 'layer'], 0],
+    0,
+  ],
+]];
+
+// Rounded, so the level string is "-2" and matches the levels global state
+const levelString = level => ['to-string', ['round', level]];
+
+const levelFilters = {
+  railway_line_high: {band: railwayLineLevelBand, level: levelString(railwayLineLevel)},
+  standard_railway_platforms: {band: platformLevelBand, level: levelString(platformLevel)},
+  standard_railway_platform_edges: {band: platformLevelBand, level: levelString(platformLevel)},
+};
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
@@ -332,16 +342,17 @@ const railwayLineGroundLevelColor = ['match', ['get', 'feature'],
   colors.styles.standard.unknown,
 ];
 
-// Gate track and platform layers by level band from zoom 8. Labels and lower zoom layers are not gated.
+// Gate track and platform layers by level band or single level from zoom 8. Labels and lower zoom layers are not gated.
 const filterLevelBand = layer => {
-  const band = levelBands[layer['source-layer']];
-  if (!band || (layer.maxzoom !== undefined && layer.maxzoom <= levelsMinZoom) || (layer.layout ?? {})['text-field'] !== undefined) {
+  const levelFilterParts = levelFilters[layer['source-layer']];
+  if (!levelFilterParts || (layer.maxzoom !== undefined && layer.maxzoom <= levelsMinZoom) || (layer.layout ?? {})['text-field'] !== undefined) {
     return layer;
   }
 
   const levelFilter = ['any',
     ['<', ['zoom'], levelsMinZoom],
-    ['in', band, ['global-state', 'levels']],
+    ['in', levelFilterParts.band, ['global-state', 'levels']],
+    ['in', levelFilterParts.level, ['global-state', 'levels']],
   ];
   return {
     ...layer,
@@ -5706,8 +5717,8 @@ const makeStyle = () => ({
       default: 'usage',
     },
     levels: {
-      // Values: underground, ground, elevated
-      default: ['underground', 'ground', 'elevated'],
+      // Values: single levels -5 to 5 as strings, or the bands underground, ground, elevated
+      default: levels.map(level => String(level)),
     },
   },
 });

@@ -245,6 +245,22 @@
             </small>
           </div>
           <div class="mb-4">
+            <label class="form-label">Preset tabs</label>
+            <div>
+              <div class="form-check form-check-inline">
+                <input class="form-check-input" type="radio" name="preset-tabs" id="presetTabsEnabled" value="enabled" checked onchange="onPresetTabsChange('enabled');">
+                <label class="form-check-label" for="presetTabsEnabled">Enabled</label>
+              </div>
+              <div class="form-check form-check-inline">
+                <input class="form-check-input" type="radio" name="preset-tabs" id="presetTabsDisabled" value="disabled" onchange="onPresetTabsChange('disabled');">
+                <label class="form-check-label" for="presetTabsDisabled">Disabled</label>
+              </div>
+            </div>
+            <small class="form-text">
+              Control whether the style presets show as tabs below the style controls, or in a menu behind the star icon.
+            </small>
+          </div>
+          <div class="mb-4">
             <label class="form-label">Localization</label>
             <div>
               <div class="form-check form-check-inline">

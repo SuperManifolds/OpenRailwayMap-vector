@@ -64,6 +64,11 @@ Referer: http://localhost:8000
 HTTP 200
 Content-Type: application/json
 
+GET {{base_url}}/railway_levels
+Referer: http://localhost:8000
+HTTP 200
+Content-Type: application/json
+
 # (local URLs)
 GET {{base_url}}/railway_signals/14/8803/5371
 Referer: http://localhost:8000
@@ -74,8 +79,16 @@ GET {{base_url}}/railway_signals/18/140807/85974
 Referer: http://localhost:8000
 HTTP 204
 
+GET {{base_url}}/railway_levels/14/8803/5371
+Referer: http://localhost:8000
+HTTP 200
+Content-Type: application/x-protobuf
+
 # Proxy without referrer is blocked
 GET {{base_url}}/railway_line_high,railway_text_km
+HTTP 403
+
+GET {{base_url}}/railway_levels/14/8803/5371
 HTTP 403
 
 # Proxy to API, cannot proxy
@@ -156,6 +169,15 @@ jsonpath "$.name" == "OpenRailwayMap"
 GET {{base_url}}/legend.json
 HTTP 200
 Content-Type: application/json
+
+# Vertical levels TileJSON
+GET {{base_url}}/levels.json
+HTTP 200
+Content-Type: application/json
+[Asserts]
+header "Access-Control-Allow-Origin" == "*"
+jsonpath "$.vector_layers" count == 11
+jsonpath "$.tiles[0]" contains "/railway_levels/{z}/{x}/{y}"
 
 # Web fonts
 GET {{base_url}}/font/FiraCode-Bold.ttf

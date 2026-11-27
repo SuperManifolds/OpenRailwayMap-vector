@@ -224,6 +224,90 @@ assert.eq(osm2pgsql.get_and_clear_imported_data(), {
   },
 })
 
+osm2pgsql.process_way({
+  id = 123,
+  type = 'way',
+  tags = {
+    ['railway'] = 'platform',
+    ['tram'] = 'yes',
+    ['layer'] = '1',
+    ['level'] = '1',
+  },
+  is_closed = true,
+  as_polygon = function()
+    return way
+  end,
+})
+assert.eq(osm2pgsql.get_and_clear_imported_data(), {
+  platforms = {
+    { id = 'way-123', way = way, layer = '1', level = '1', mode = 'tram' },
+  },
+})
+
+osm2pgsql.process_relation({
+  id = 123,
+  type = 'relation',
+  tags = {
+    ['railway'] = 'platform',
+    ['layer'] = '-1',
+    ['level'] = '-2',
+  },
+  as_multipolygon = function()
+    return way
+  end,
+})
+assert.eq(osm2pgsql.get_and_clear_imported_data(), {
+  platforms = {
+    { id = 'relation-123', way = way, layer = '-1', level = '-2', mode = 'rail' },
+  },
+})
+
+osm2pgsql.process_node({
+  id = 123,
+  type = 'node',
+  tags = {
+    ['public_transport'] = 'platform',
+    ['train'] = 'yes',
+    ['subway'] = 'yes',
+  },
+  as_point = function () end,
+})
+assert.eq(osm2pgsql.get_and_clear_imported_data(), {
+  platforms = {
+    { id = 'node-123', mode = 'rail' },
+  },
+})
+
+osm2pgsql.process_node({
+  id = 123,
+  type = 'node',
+  tags = {
+    ['public_transport'] = 'platform',
+    ['monorail'] = 'yes',
+  },
+  as_point = function () end,
+})
+assert.eq(osm2pgsql.get_and_clear_imported_data(), {
+  platforms = {
+    { id = 'node-123', mode = 'monorail' },
+  },
+})
+
+osm2pgsql.process_node({
+  id = 123,
+  type = 'node',
+  tags = {
+    ['public_transport'] = 'platform',
+    ['funicular'] = 'yes',
+  },
+  as_point = function () end,
+})
+assert.eq(osm2pgsql.get_and_clear_imported_data(), {
+  platforms = {
+    { id = 'node-123', mode = 'funicular' },
+  },
+})
+
 -- Platform edge
 
 osm2pgsql.process_way({

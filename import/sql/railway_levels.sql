@@ -45,7 +45,7 @@ RETURN (
         AND way && ST_TileEnvelope(z, x, y)
         AND state IN ('present', 'construction', 'proposed')
         AND feature IN ('rail', 'tram', 'subway', 'light_rail', 'narrow_gauge', 'monorail', 'funicular')
-        -- The same zoom filters as railway_line_high
+        -- railway_line_high's zoom filters, restricted to present, construction and proposed lines
         AND CASE
           WHEN z < 9 THEN
             service IS NULL

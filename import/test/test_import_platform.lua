@@ -258,3 +258,20 @@ assert.eq(osm2pgsql.get_and_clear_imported_data(), {
   },
   -- Not imported as platform
 })
+
+osm2pgsql.process_way({
+  tags = {
+    ['railway'] = 'platform_edge',
+    ['ref'] = '2',
+    ['layer'] = '-1',
+    ['level'] = '-2',
+  },
+  as_linestring = function()
+    return way
+  end,
+})
+assert.eq(osm2pgsql.get_and_clear_imported_data(), {
+  platform_edge = {
+    { ref = '2', layer = '-1', level = '-2', way = way },
+  },
+})

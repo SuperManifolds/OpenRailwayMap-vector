@@ -336,6 +336,8 @@ local platform_edge = osm2pgsql.define_table({
     { column = 'ref', sql_type = 'text' },
     { column = 'height', type = 'real' },
     { column = 'tactile_paving', type = 'boolean' },
+    { column = 'layer', type = 'integer' },
+    { column = 'level', type = 'text' },
   },
 })
 
@@ -1720,6 +1722,8 @@ function osm2pgsql.process_way(object)
       ref = tags.ref,
       height = tags.height,
       tactile_paving = tags.tactile_paving == 'yes' or nil,
+      layer = tags.layer,
+      level = tags.level,
     })
   end
 

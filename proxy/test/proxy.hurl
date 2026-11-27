@@ -178,6 +178,9 @@ Content-Type: application/json
 header "Access-Control-Allow-Origin" == "*"
 jsonpath "$.vector_layers" count == 11
 jsonpath "$.tiles[0]" contains "/railway_levels/{z}/{x}/{y}"
+jsonpath "$.vector_layers[0].description" exists
+jsonpath "$.vector_layers[0].minzoom" == 8
+jsonpath "$.vector_layers[0].maxzoom" == 14
 
 # Web fonts
 GET {{base_url}}/font/FiraCode-Bold.ttf

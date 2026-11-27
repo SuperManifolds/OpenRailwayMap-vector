@@ -122,6 +122,7 @@ function create_update_functions_views() {
   # Tile and API views on processed data
   echo " - Tile views - "
   $PSQL -f sql/tile_views.sql
+  $PSQL -f sql/railway_levels.sql
   echo " - API facility views - "
   $PSQL -f sql/api_facility_views.sql
 }

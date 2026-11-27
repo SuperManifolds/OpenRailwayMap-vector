@@ -22,6 +22,7 @@ RETURN (
       preserved,
       tunnel,
       bridge,
+      layer,
       name,
       ref,
       track_ref,
@@ -131,6 +132,7 @@ DO $do$ BEGIN
           "preferred_direction": "string",
           "tunnel": "boolean",
           "bridge": "boolean",
+          "layer": "integer",
           "ref": "string",
           "name": "string",
           "track_ref": "string",
@@ -874,7 +876,9 @@ CREATE OR REPLACE VIEW standard_railway_platforms_view AS
     wheelchair,
     departures_board,
     tactile_paving,
-    (select array_agg(hstore(ARRAY[ARRAY['route_id', r.osm_id::text], ARRAY['color', coalesce(r.color, '')], ARRAY['label', coalesce(r.name, '')]]) order by r.osm_id) from routes r join route_platform rp on rp.route_id = r.osm_id where rp.platform_id = p.id) as platform_routes
+    (select array_agg(hstore(ARRAY[ARRAY['route_id', r.osm_id::text], ARRAY['color', coalesce(r.color, '')], ARRAY['label', coalesce(r.name, '')]]) order by r.osm_id) from routes r join route_platform rp on rp.route_id = r.osm_id where rp.platform_id = p.id) as platform_routes,
+    least(5, greatest(-5, coalesce(p.layer, CASE WHEN p.level ~ '^-?[0-9]{1,3}$' THEN p.level::int END, 0))) AS layer,
+    mode
   FROM platforms p;
 
 CREATE OR REPLACE FUNCTION standard_railway_platforms(z integer, x integer, y integer)
@@ -892,7 +896,9 @@ RETURN (
       ST_AsMVTGeom(way, ST_TileEnvelope(z, x, y), extent => 4096, buffer => 64, clip_geom => true) AS way,
       'platform' as feature,
       name,
-      height
+      height,
+      layer,
+      mode
     FROM standard_railway_platforms_view
     WHERE way && ST_TileEnvelope(z, x, y)
   ) as tile
@@ -908,7 +914,9 @@ DO $do$ BEGIN
         "fields": {
           "id": "string",
           "name": "string",
-          "height": "number"
+          "height": "number",
+          "layer": "integer",
+          "mode": "string"
         }
       }
     ]
@@ -926,7 +934,8 @@ CREATE OR REPLACE VIEW standard_railway_platform_edges_view AS
     ref,
     height,
     st_length(st_transform(way, 4326), false) as length,
-    tactile_paving
+    tactile_paving,
+    least(5, greatest(-5, coalesce(platform_edge.layer, CASE WHEN platform_edge.level ~ '^-?[0-9]{1,3}$' THEN platform_edge.level::int END, 0))) AS layer
   FROM platform_edge;
 
 CREATE OR REPLACE FUNCTION standard_railway_platform_edges(z integer, x integer, y integer)
@@ -943,7 +952,8 @@ RETURN (
       id,
       ST_AsMVTGeom(way, ST_TileEnvelope(z, x, y), extent => 4096, buffer => 64, clip_geom => true) AS way,
       ref,
-      height
+      height,
+      layer
     FROM standard_railway_platform_edges_view
     WHERE way && ST_TileEnvelope(z, x, y)
   ) as tile
@@ -959,7 +969,8 @@ DO $do$ BEGIN
         "fields": {
           "id": "integer",
           "ref": "string",
-          "height": "number"
+          "height": "number",
+          "layer": "integer"
         }
       }
     ]

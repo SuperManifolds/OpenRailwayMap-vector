@@ -132,6 +132,8 @@ const colors = {
       },
       symbols: themeSwitch('black', 'white'),
       platform: themeSwitch('#aaa', '#aaa'),
+      // Contrasts with platform fills, so a platform on a higher layer shows its edge over a lower one
+      platformOutline: themeSwitch('#666', '#ddd'),
       stationAreaGroup: themeSwitch('black', 'white'),
       levelCrossing: 'red',
       plain: themeSwitch('#666', '#ccc'),
@@ -926,10 +928,51 @@ const duplicateLayersForDashStates = ({ id, states, ...rest }) => {
   ]
 }
 
+// OSM layer bands that tunnels and bridges are drawn in, one band after another, so a higher
+// bridge or tunnel is drawn whole (railing, casing and fill) over a lower one where they cross.
+// A tunnel without a layer counts as -1, a bridge without one as 1. The nearest band keeps the
+// plain layer ids.
+const tunnelLayer = ['coalesce', ['get', 'layer'], -1];
+const bridgeLayer = ['coalesce', ['get', 'layer'], 1];
+const tunnelLayerBands = [
+  {suffix: '_layer_below_2', filter: ['<=', tunnelLayer, -3]},
+  {suffix: '_layer_2', filter: ['==', tunnelLayer, -2]},
+  {suffix: '', filter: ['>=', tunnelLayer, -1]},
+];
+const bridgeLayerBands = [
+  {suffix: '', filter: ['<=', bridgeLayer, 1]},
+  {suffix: '_layer_2', filter: ['==', bridgeLayer, 2]},
+  {suffix: '_layer_above_2', filter: ['>=', bridgeLayer, 3]},
+];
+
+// Platforms carry their layer clamped to -5..5 (platform_edges and platforms tile views), so
+// each layer is its own band
+const platformLayerBands = Array.from({length: 11}, (_, index) => index - 5).map(layer => ({
+  suffix: layer === 0 ? '' : `_layer_${layer < 0 ? 'minus_' : ''}${Math.abs(layer)}`,
+  filter: ['==', ['coalesce', ['get', 'layer'], 0], layer],
+}));
+
+// Up to this zoom tracks are too thin for their order to show, so layers ending by it are drawn once
+const layerBandMaxZoom = 8;
+
+// Each style layer once per band, in band order, restricted to that band's features
+const byLayerBand = (bands, styleLayers) => bands.flatMap(({suffix, filter}) =>
+  styleLayers.flatMap(styleLayer =>
+    styleLayer.maxzoom !== undefined && styleLayer.maxzoom <= layerBandMaxZoom
+      ? (suffix === '' ? [styleLayer] : [])
+      : [{
+        ...styleLayer,
+        id: `${styleLayer.id}${suffix}`,
+        filter: styleLayer.filter ? ['all', styleLayer.filter, filter] : filter,
+      }],
+  ),
+);
+
 const railwayLine = (text, layers) => [
 
-  // Tunnels
+  // Tunnels, deepest band first
 
+  ...byLayerBand(tunnelLayerBands, [
   ...layers
     .filter(({gapWidth}) => !gapWidth)
     .flatMap(duplicateLayersForDashStates)
@@ -1087,6 +1130,8 @@ const railwayLine = (text, layers) => [
       ),
     ),
 
+  ]),
+
   // Ground
 
   ...layers
@@ -1172,8 +1217,9 @@ const railwayLine = (text, layers) => [
       },
     })),
 
-  // Bridges
+  // Bridges, lowest band first
 
+  ...byLayerBand(bridgeLayerBands, [
   ...layers
     .filter(({gapWidth}) => !gapWidth)
     .filter(({states}) => Object.keys(states).includes('present'))
@@ -1293,6 +1339,8 @@ const railwayLine = (text, layers) => [
         'line-dasharray': dash ?? undefined,
       },
     })),
+
+  ]),
 
   // Rack
 
@@ -2442,8 +2490,9 @@ const layers = [
     },
   },
 
-  // Platforms
+  // Platforms, lowest layer first
 
+  ...byLayerBand(platformLayerBands, [
   {
     id: 'railway_platforms_polygon',
     type: 'fill',
@@ -2490,10 +2539,7 @@ const layers = [
       'line-width': 2,
       'line-color': ['case',
         ['boolean', ['feature-state', 'hover'], false], colors.hover.main,
-        ['match', ['global-state', 'platforms'],
-          'height', platformHeightColor,
-          colors.styles.standard.platform,
-        ],
+        colors.styles.standard.platformOutline,
       ],
     },
   },
@@ -2571,6 +2617,8 @@ const layers = [
       ],
     },
   },
+
+  ]),
 
   // Railway lines
 

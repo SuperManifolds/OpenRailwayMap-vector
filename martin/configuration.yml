@@ -23,8 +23,10 @@ postgres:
 
   reload_interval: ${POSTGRES_RELOAD_INTERVAL:-0s}
 
-  # Convert tiles to MapLibre Tiles (MLT) when the client requests such tiles
-  convert_to_mlt: auto
+  # Serve MVT only. Cloudflare caches one response per tile URL whatever the
+  # Accept header, so a tile converted to MLT for the website would be served to
+  # MVT-only clients such as Turnout.
+  convert_to_mlt: disabled
 
   # No tables, see function sources below
   tables: {}

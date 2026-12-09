@@ -8,14 +8,16 @@ Everything here is for NIMBY Rails 1.19 and newer, where map sources and map sty
 
 | | In-game data + style mod | ORM raster tiles | ORM levels + style mod | Turnout |
 | --- | --- | --- | --- | --- |
-| Extra download | A Workshop mod | Nothing | A Workshop mod | The Turnout app |
-| Needs a program running | No | No | No | Yes, Turnout |
-| Works offline | Yes | No | No | Only areas you saved |
-| How fresh the data is | Early 2026 (ships with the game) | Minutes to a day behind OpenStreetMap | Updated nightly | Updated nightly |
-| Sharp at every zoom | Yes | No, it's a picture | Yes | No, it's a picture |
-| Toggle parts on and off in game | Per map style | No | Each of 11 levels | Make several sources in Turnout |
-| Signals, speeds, electrification | No | Yes, one style per source | No | Yes, and more |
-| Underground vs elevated | Tunnel or bridge only | Tunnel or bridge only | 11 levels | Tunnel or bridge only |
+| No extra download | ❌ Workshop mod | ✅ | ❌ Workshop mod | ❌ Turnout app |
+| Works without a program running | ✅ | ✅ | ✅ | ❌ Turnout must run |
+| Works offline | ✅ | ❌ | ❌ | Only areas you saved |
+| Data freshness | Around the start of 2026, ships with the game | Minutes to a day behind OpenStreetMap | Updated nightly | Updated nightly |
+| Sharp at every zoom | ✅ | ❌ It's a picture | ✅ | ❌ It's a picture |
+| Toggle parts on and off in game | Per map style | ❌ | ✅ Each of 11 levels | One source per setup |
+| Platforms | ✅ Most mods, no underground ones | Platform numbers only | ✅ | ✅ |
+| Signals, speeds, electrification | ❌ | ✅ One map per source | ❌ | ✅ |
+| Disused and abandoned lines | ❌ See [Old and disused lines](#old-and-disused-lines) | ✅ | ❌ | ✅ |
+| Underground vs elevated | Tunnel or bridge only | Tunnel or bridge only | ✅ 11 levels | Tunnel or bridge only |
 
 If you just want to see where tracks run, start with option 1. If you want to copy real signalling or line speeds, use option 2 or 4. If you build a lot of subways and viaducts, use option 3.
 
@@ -27,8 +29,9 @@ The game's own map already contains railway lines from OpenStreetMap. They are h
 
 1. Subscribe to one of the mods in the table below.
 2. Open **Map options → Sources** and click **Default vectors**.
-3. Open the **Style** tab under the source details.
+3. Open the **Style** tab, next to the Opacity and Color tabs under the source list.
 4. Tick the mod. If you tick more than one, the order in the list decides which one draws on top.
+5. If nothing shows up, press F11, click **clear map render and DB cache**, and press F11 again.
 
 ### Pros
 
@@ -39,44 +42,29 @@ The game's own map already contains railway lines from OpenStreetMap. They are h
 
 ### Cons
 
-- The data is from when the game's map was built (early 2026). New lines and changes since then won't show up until the game ships a new map.
+- The data is from when the game's map was built, around the start of 2026. Lines opened or closed since then won't change until the game ships a new map.
 - The game's map keeps only basic railway details: track type, service tracks, tunnels and bridges. There are no signals, speeds, electrification or gauges.
-- Disused, proposed and under-construction lines are not in it. Some underground platforms are missing too.
+- Disused, abandoned, proposed and under-construction lines are not in it. See [Old and disused lines](#old-and-disused-lines).
+- Underground platforms are missing from the game's map, so no style can draw them.
 
-### Workshop mods for 1.19 and newer
+### Workshop mods
 
-| Mod | What it draws |
-| --- | --- |
-| [Show existing railways](https://steamcommunity.com/sharedfiles/filedetails/?id=3049116642) | The most used one. Tracks coloured by type (rail, narrow gauge, tram, light rail, metro) plus platform outlines. Tunnels are dotted. |
-| [Tracks OSM](https://steamcommunity.com/sharedfiles/filedetails/?id=3758067242) | The most detailed. Splits high-speed, main and branch lines, yards and spurs, plus subway, tram, light rail, monorail, funicular, ferries, cable cars and busways. Add its optional [Track Supplement](https://github.com/adlet542/NIMBY-Rails-Track-Supplement) map source to also get construction, proposed and abandoned lines and newer data (August 2026). |
-| [1.19 Openrailwaymap Style](https://steamcommunity.com/sharedfiles/filedetails/?id=3781639341) | Tracks in OpenRailwayMap's colours. |
-| [Purple's Rail Addon Mapstyle](https://steamcommunity.com/sharedfiles/filedetails/?id=3782187073) | A rail overlay made to match Purple's Daytime and Nighttime map styles. |
-| [AVP map tracks](https://steamcommunity.com/sharedfiles/filedetails/?id=3821864699) | Like Tracks OSM, but for the AVP Maps, a separate download that replaces the game's map with one that has more detail (speeds, gauges, past and planned lines). Needs that map installed. |
+These all work in 1.19 and newer. Mods made for 1.18 and earlier still appear in the Style list, but they draw nothing.
+
+| Mod | What it draws | Platforms |
+| --- | --- | --- |
+| [Show existing railways](https://steamcommunity.com/sharedfiles/filedetails/?id=3049116642) | The most used one. Tracks coloured by type: rail, narrow gauge, tram, light rail and metro. Tunnels are dotted. | ✅ Platform outlines, except underground ones |
+| [Tracks OSM](https://steamcommunity.com/sharedfiles/filedetails/?id=3758067242) | The most detailed. Splits high-speed, main and branch lines, yards and spurs, plus subway, tram, light rail, monorail, funicular, ferries, cable cars and busways. Its optional [Track Supplement](https://github.com/adlet542/NIMBY-Rails-Track-Supplement) map source adds construction, proposed and abandoned lines from August 2026 data. | ✅ Platforms as lines and areas. Underground platforms need the Track Supplement |
+| [1.19 Openrailwaymap Style](https://steamcommunity.com/sharedfiles/filedetails/?id=3781639341) | Tracks in OpenRailwayMap's colours. | ✅ Grey platforms |
+| [Purple's Rail Addon Mapstyle](https://steamcommunity.com/sharedfiles/filedetails/?id=3782187073) | A rail overlay made to match Purple's Daytime and Nighttime map styles. | Not stated on its page |
+| [AVP map tracks](https://steamcommunity.com/sharedfiles/filedetails/?id=3821864699) | Like Tracks OSM, but for the AVP Maps: a separate download of tens of GB that replaces the game's map with one built in October 2026. It has more detail, such as speeds, gauges, and construction, proposed and closed lines. Needs that map installed. | ✅ Including underground platforms |
 
 These work well alongside the track styles:
 
-| Mod | What it does |
-| --- | --- |
-| [Map default vector hide](https://steamcommunity.com/sharedfiles/filedetails/?id=3795949811) | Hides everything on the default map except tracks and labels. Handy over a satellite map. |
-| [OpenRailwayMap: In-Game Speedoverlay](https://steamcommunity.com/sharedfiles/filedetails/?id=3050861837) | Colours the game's speed overlay for *your* tracks like OpenRailwayMap's speed map. It doesn't show real-world data. |
-| [OpenRailwayMap Base MapStyle](https://steamcommunity.com/sharedfiles/filedetails/?id=3049352916) | Makes the base map grey like OpenRailwayMap's background. Made before 1.19, so check its page before relying on it. |
-
-### Older mods (1.18 and earlier only)
-
-These were made for the map system in 1.18 and earlier, and most are marked deprecated by their authors. They draw nothing in 1.19 because the 1.19 map stores railways differently.
-
-| Mod | What it drew |
-| --- | --- |
-| [Openrailwaymap Heavy Rail](https://steamcommunity.com/sharedfiles/filedetails/?id=3049302118) | Main line rail |
-| [Openrailwaymap Light Rail](https://steamcommunity.com/sharedfiles/filedetails/?id=3049305999) | Light rail and narrow gauge |
-| [Openrailwaymap Disused Rail](https://steamcommunity.com/sharedfiles/filedetails/?id=3049306631) | Disused and removed lines |
-| [Heritage/Tourism](https://steamcommunity.com/sharedfiles/filedetails/?id=3049307731) | Heritage railways |
-| [Openrailwaymap Proposed and under construction rail](https://steamcommunity.com/sharedfiles/filedetails/?id=3062736687) | Planned lines |
-| [OpenTransportMap Platforms](https://steamcommunity.com/sharedfiles/filedetails/?id=3049309526) | Platforms |
-| [Electrification](https://steamcommunity.com/sharedfiles/filedetails/?id=3049351770) | Electrification type |
-| [Show Electrification](https://steamcommunity.com/sharedfiles/filedetails/?id=3049334842) | Electrified or not |
-| [Show existing Railways up to 1.18](https://steamcommunity.com/sharedfiles/filedetails/?id=3559828768) | Tracks by type |
-| [Transport Overlay - Melbourne & PTV](https://steamcommunity.com/sharedfiles/filedetails/?id=3054301495) | Melbourne's network in its line colours |
+| Mod | What it does | Platforms |
+| --- | --- | --- |
+| [Map default vector hide](https://steamcommunity.com/sharedfiles/filedetails/?id=3795949811) | Hides everything on the default map except tracks and labels. Handy over a satellite map. | Hidden if it sits below your track mod in the Style list, shown if it sits above |
+| [OpenRailwayMap: In-Game Speedoverlay](https://steamcommunity.com/sharedfiles/filedetails/?id=3050861837) | Colours the game's speed overlay for *your* tracks like OpenRailwayMap's speed map. It doesn't show real-world data. | ❌ |
 
 ## 2. OpenRailwayMap raster tiles
 
@@ -98,10 +86,13 @@ OpenRailwayMap runs a tile server that hands out ready-made pictures of its map.
 
 Add one source per map you want. Each has its own checkbox and opacity slider, so you can switch between them.
 
+Platforms: the infrastructure map labels platform numbers along the tracks but doesn't draw the platforms themselves.
+
 ### Pros
 
 - Nothing to install. Paste a URL and it works.
 - Shows things the game's map doesn't have: signals, speeds, electrification and gauges, with labels.
+- Shows disused, abandoned and removed lines, plus lines under construction and proposed.
 - The data trails OpenStreetMap by a few minutes to a day.
 
 ### Cons
@@ -124,22 +115,23 @@ We run our own OpenRailwayMap server at `orm.sorlie.io`. Its levels endpoint sen
 5. Select the new source, open the **Style** tab and tick **ORM Vertical Layers**.
 6. Click the arrow next to the source to see its levels, and tick the ones you want.
 
+Platforms: ✅ filled areas in the colour of the line type they serve, each on its own level, from zoom 14. Underground platforms are included.
+
 ### Pros
 
 - Turn each level on and off. Hide everything except the deep subway lines, or only show viaducts.
 - Sharp at every zoom because the game draws the lines itself.
 - Updated from OpenStreetMap every night.
-- Covers the whole world. Shows construction and proposed lines, and platforms from zoom 14.
+- Covers the whole world. Lines under construction and proposed are in it too.
 - You don't need Turnout.
 
 ### Cons
 
 - Needs the mod and a reload before anything shows up.
 - Tracks and platforms only. No signals, speeds or electrification.
+- No disused or abandoned lines.
 - Main lines appear from zoom 8, trams and subways from about zoom 10, and platforms from zoom 14. Past zoom 14 the game stretches the zoom 14 data.
 - Needs an internet connection, and depends on our server being up.
-
-[OpenHistoricalMap Railways Overlay](https://steamcommunity.com/sharedfiles/filedetails/?id=3781288743) works the same way with OpenHistoricalMap's data: every railway that ever ran, coloured by type. Its source URL is `https://vtiles.openhistoricalmap.org/maps/ohm.json`.
 
 ## 4. Turnout's renderer
 
@@ -148,17 +140,20 @@ We run our own OpenRailwayMap server at `orm.sorlie.io`. Its levels endpoint sen
 ### How to set it up
 
 1. Download and install Turnout from the [latest release](https://github.com/SuperManifolds/Turnout/releases/latest).
-2. In Turnout, pick what the OpenRailwayMap overlay should show: the track view (speed, electrification, gauge, operator and more), signals, stations, platforms and switches.
+2. In Turnout, pick what the OpenRailwayMap overlay should show: the track view (speed, electrification, gauge, operator and more), signals, stations, platforms, switches, and whether to include historical lines.
 3. Click the copy button next to the OpenRailwayMap overlay. This copies a URL that keeps those settings.
 4. In NIMBY Rails, open **Map options → Sources → New source**, set **Origin** to **HTTP**, paste the URL, set **Data format** to **Generic raster** and click **Create**.
 5. To switch between views in game, change the settings in Turnout, copy again and add another source.
 
 Turnout has to be running whenever the game loads tiles. Closing its window keeps it in the tray. It can also start itself with NIMBY Rails: the first-launch tutorial gives you a line to paste into the game's Steam launch options.
 
+Platforms: ✅ drawn as areas. Turnout's Platforms setting picks plain, coloured by height, or hidden.
+
 ### Pros
 
 - The most detail of any option: every openrailwaymap.app view, signal types, station and platform styles.
 - You choose exactly what's drawn, and can keep several setups as separate sources.
+- Shows disused lines, and abandoned and removed lines when you turn on historical infrastructure.
 - By default the data comes from `orm.sorlie.io`, updated nightly. You can point Turnout at openrailwaymap.app or your own server in Settings.
 - You can save an area for offline use.
 - Turnout can also put other maps in the game (satellite, CartoMetro metro maps, your own KML or shapefiles) and import real tracks as blueprints.
@@ -169,6 +164,25 @@ Turnout has to be running whenever the game loads tiles. Closing its window keep
 - The tiles are pictures, so labels can't be toggled in game and get soft when you zoom past the detail level.
 - The first view of a new area takes a moment while Turnout draws it.
 - Needs a graphics card it can draw with. It won't work in a virtual machine without GPU access.
+
+## Old and disused lines
+
+Up to 1.18, the game's own map kept OpenStreetMap's railway tags as they were, so style mods could draw almost anything mappers had tagged. Show existing railways drew lines under construction in red, proposed lines in orange, and disused or historical lines dotted in black. Other mods showed abandoned lines and heritage railways.
+
+1.19 replaced the map. It's built in the [OpenMapTiles](https://openmaptiles.org/schema/) format, which keeps only railways in use. The game's developer said on the NIMBY Rails Discord (23 July 2026) that the default map holds whatever OpenMapTiles includes, and that they don't make editorial choices about it. That's why disused, abandoned, proposed and under-construction lines are gone from the game's map, along with the shapes of underground platforms. No style mod can bring them back, because the data isn't on your disk.
+
+To see them in 1.19 you need a map source that still has them:
+
+| Option | Disused | Abandoned and removed | Under construction and proposed | Notes |
+| --- | --- | --- | --- | --- |
+| [Tracks OSM](https://steamcommunity.com/sharedfiles/filedetails/?id=3758067242) + [Track Supplement](https://github.com/adlet542/NIMBY-Rails-Track-Supplement) | Not listed | ✅ | ✅ | A downloaded map file you add as a second source below Default vectors. August 2026 data, works offline. |
+| [AVP Maps](https://steamcommunity.com/sharedfiles/filedetails/?id=3821958668) + [AVP map tracks](https://steamcommunity.com/sharedfiles/filedetails/?id=3821864699) | ✅ Listed as closed | ✅ | ✅ | Replaces the game's whole map. Tens of GB, October 2026 data, works offline. |
+| ORM raster tiles (option 2) | ✅ | ✅ | ✅ | Brown lines. Abandoned ones are dashed, removed ones more sparsely dashed. |
+| ORM levels (option 3) | ❌ | ❌ | ✅ | Faint and dotted in the line type's colour. |
+| Turnout (option 4) | ✅ | ✅ With historical infrastructure on | ✅ | You switch each group on and off in Turnout. |
+| [OpenHistoricalMap Railways Overlay](https://steamcommunity.com/sharedfiles/filedetails/?id=3781288743) | ✅ | ✅ | ✅ | Every railway that ever ran, from [OpenHistoricalMap](https://www.openhistoricalmap.org/). Add `https://vtiles.openhistoricalmap.org/maps/ohm.json` as a Mapbox Vector Tile source and tick the mod in its Style tab. All eras show at once, since the game has no year filter. |
+
+To rebuild an old alignment, options 2 and 4 are the easiest: OpenRailwayMap has the most up-to-date OpenStreetMap data on disused and abandoned lines. For a line that closed long ago and left little trace on the ground, try OpenHistoricalMap.
 
 ## Data and credits
 

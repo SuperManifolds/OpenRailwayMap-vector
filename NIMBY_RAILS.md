@@ -11,13 +11,13 @@ Everything here is for NIMBY Rails 1.19 and newer, where map sources and map sty
 | No extra download | ❌ Workshop mod | ✅ | ❌ Workshop mod | ❌ Turnout app |
 | Works without a program running | ✅ | ✅ | ✅ | ❌ Turnout must run |
 | Works offline | ✅ | ❌ | ❌ | Only areas you saved |
-| Data freshness | Around the start of 2026, ships with the game | Minutes to a day behind OpenStreetMap | Updated nightly | Updated nightly |
+| Data freshness | February 2026, ships with the game | Within a day of OpenStreetMap | Updated nightly | Updated nightly |
 | Sharp at every zoom | ✅ | ❌ It's a picture | ✅ | ❌ It's a picture |
 | Toggle parts on and off in game | Per map style | ❌ | ✅ Each of 11 levels | One source per setup |
-| Platforms | ✅ Most mods, no underground ones | Platform numbers only | ✅ | ✅ |
+| Platforms | ✅ Most mods, some underground ones missing | ❌ Track numbers only | ✅ | ✅ |
 | Signals, speeds, electrification | ❌ | ✅ One map per source | ❌ | ✅ |
 | Disused and abandoned lines | ❌ See [Old and disused lines](#old-and-disused-lines) | ✅ | ❌ | ✅ |
-| Underground vs elevated | Tunnel or bridge only | Tunnel or bridge only | ✅ 11 levels | Tunnel or bridge only |
+| Underground vs elevated | Tunnel or bridge in these mods | Tunnel or bridge only | ✅ 11 levels | Tunnel or bridge only |
 
 If you just want to see where tracks run, start with option 1. If you want to copy real signalling or line speeds, use option 2 or 4. If you build a lot of subways and viaducts, use option 3.
 
@@ -42,10 +42,10 @@ The game's own map already contains railway lines from OpenStreetMap. They are h
 
 ### Cons
 
-- The data is from when the game's map was built, around the start of 2026. Lines opened or closed since then won't change until the game ships a new map.
-- The game's map keeps only basic railway details: track type, service tracks, tunnels and bridges. There are no signals, speeds, electrification or gauges.
+- The data is from when the game's map was built, in February 2026. Lines opened or closed since then won't change until the game ships a new map.
+- The game's map keeps only basic railway details: track type, service tracks, tunnels, bridges and the OpenStreetMap layer number. There are no signals, speeds, electrification or gauges.
 - Disused, abandoned, proposed and under-construction lines are not in it. See [Old and disused lines](#old-and-disused-lines).
-- Underground platforms are missing from the game's map, so no style can draw them.
+- Some underground platforms are missing from the game's map, so no style can draw those.
 
 ### Workshop mods
 
@@ -53,11 +53,11 @@ These all work in 1.19 and newer. Mods made for 1.18 and earlier still appear in
 
 | Mod | What it draws | Platforms |
 | --- | --- | --- |
-| [Show existing railways](https://steamcommunity.com/sharedfiles/filedetails/?id=3049116642) | The most used one. Tracks coloured by type: rail, narrow gauge, tram, light rail and metro. Tunnels are dotted. | ✅ Platform outlines, except underground ones |
+| [Show existing railways](https://steamcommunity.com/sharedfiles/filedetails/?id=3049116642) | The most used one. Tracks coloured by type: rail, narrow gauge, tram, light rail and metro. Tunnels are dotted. | ✅ Platform outlines. Some underground ones are missing |
 | [Tracks OSM](https://steamcommunity.com/sharedfiles/filedetails/?id=3758067242) | The most detailed. Splits high-speed, main and branch lines, yards and spurs, plus subway, tram, light rail, monorail, funicular, ferries, cable cars and busways. Its optional [Track Supplement](https://github.com/adlet542/NIMBY-Rails-Track-Supplement) map source adds construction, proposed and abandoned lines from August 2026 data. | ✅ Platforms as lines and areas. Underground platforms need the Track Supplement |
 | [1.19 Openrailwaymap Style](https://steamcommunity.com/sharedfiles/filedetails/?id=3781639341) | Tracks in OpenRailwayMap's colours. | ✅ Grey platforms |
 | [Purple's Rail Addon Mapstyle](https://steamcommunity.com/sharedfiles/filedetails/?id=3782187073) | A rail overlay made to match Purple's Daytime and Nighttime map styles. | Not stated on its page |
-| [AVP map tracks](https://steamcommunity.com/sharedfiles/filedetails/?id=3821864699) | Like Tracks OSM, but for the AVP Maps: a separate download of tens of GB that replaces the game's map with one built in October 2026. It has more detail, such as speeds, gauges, and construction, proposed and closed lines. Needs that map installed. | ✅ Including underground platforms |
+| [AVP map tracks](https://steamcommunity.com/sharedfiles/filedetails/?id=3821864699) | Like Tracks OSM, but for the AVP Maps: a separate download of tens of GB, built in October 2026, that can replace the game's map or sit next to it as an extra source. It has more detail, such as speeds, gauges, and construction, proposed and closed lines. Needs that map installed. | ✅ Including underground platforms |
 
 These work well alongside the track styles:
 
@@ -78,7 +78,7 @@ OpenRailwayMap runs a tile server that hands out ready-made pictures of its map.
 
 | Map | URL |
 | --- | --- |
-| Infrastructure (tracks, stations, switches) | `https://tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png` |
+| Infrastructure (tracks, stations, switch numbers) | `https://tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png` |
 | Max speeds | `https://tiles.openrailwaymap.org/maxspeed/{z}/{x}/{y}.png` |
 | Signals and train protection | `https://tiles.openrailwaymap.org/signals/{z}/{x}/{y}.png` |
 | Electrification | `https://tiles.openrailwaymap.org/electrification/{z}/{x}/{y}.png` |
@@ -86,14 +86,14 @@ OpenRailwayMap runs a tile server that hands out ready-made pictures of its map.
 
 Add one source per map you want. Each has its own checkbox and opacity slider, so you can switch between them.
 
-Platforms: the infrastructure map labels platform numbers along the tracks but doesn't draw the platforms themselves.
+Platforms: ❌ the infrastructure map labels track numbers at stations but doesn't draw platforms.
 
 ### Pros
 
 - Nothing to install. Paste a URL and it works.
 - Shows things the game's map doesn't have: signals, speeds, electrification and gauges, with labels.
 - Shows disused, abandoned and removed lines, plus lines under construction and proposed.
-- The data trails OpenStreetMap by a few minutes to a day.
+- OpenRailwayMap keeps it in step with OpenStreetMap. The OpenStreetMap wiki lists a delay of one minute to a day.
 
 ### Cons
 
@@ -115,7 +115,7 @@ We run our own OpenRailwayMap server at `orm.sorlie.io`. Its levels endpoint sen
 5. Select the new source, open the **Style** tab and tick **ORM Vertical Layers**.
 6. Click the arrow next to the source to see its levels, and tick the ones you want.
 
-Platforms: ✅ filled areas in the colour of the line type they serve, each on its own level, from zoom 14. Underground platforms are included.
+Platforms: ✅ filled areas in the colour of the line type they serve, each on its own level, from zoom 14. Underground platforms go on their level when mappers have tagged a layer or level.
 
 ### Pros
 
@@ -142,10 +142,10 @@ Platforms: ✅ filled areas in the colour of the line type they serve, each on i
 1. Download and install Turnout from the [latest release](https://github.com/SuperManifolds/Turnout/releases/latest).
 2. In Turnout, pick what the OpenRailwayMap overlay should show: the track view (speed, electrification, gauge, operator and more), signals, stations, platforms, switches, and whether to include historical lines.
 3. Click the copy button next to the OpenRailwayMap overlay. This copies a URL that keeps those settings.
-4. In NIMBY Rails, open **Map options → Sources → New source**, set **Origin** to **HTTP**, paste the URL, set **Data format** to **Generic raster** and click **Create**.
+4. In NIMBY Rails, open **Map options → Sources → New source**, set **Origin** to **HTTP**, paste the URL, set **Data format** to **Auto** and click **Create**.
 5. To switch between views in game, change the settings in Turnout, copy again and add another source.
 
-Turnout has to be running whenever the game loads tiles. Closing its window keeps it in the tray. It can also start itself with NIMBY Rails: the first-launch tutorial gives you a line to paste into the game's Steam launch options.
+Turnout has to be running whenever the game loads tiles. Closing its window keeps it in the tray. On Windows and Linux it can also start itself with NIMBY Rails: the first-launch tutorial gives you a line to paste into the game's Steam launch options.
 
 Platforms: ✅ drawn as areas. Turnout's Platforms setting picks plain, coloured by height, or hidden.
 
@@ -169,7 +169,7 @@ Platforms: ✅ drawn as areas. Turnout's Platforms setting picks plain, coloured
 
 Up to 1.18, the game's own map kept OpenStreetMap's railway tags as they were, so style mods could draw almost anything mappers had tagged. Show existing railways drew lines under construction in red, proposed lines in orange, and disused or historical lines dotted in black. Other mods showed abandoned lines and heritage railways.
 
-1.19 replaced the map. It's built in the [OpenMapTiles](https://openmaptiles.org/schema/) format, which keeps only railways in use. The game's developer said on the NIMBY Rails Discord (23 July 2026) that the default map holds whatever OpenMapTiles includes, and that they don't make editorial choices about it. That's why disused, abandoned, proposed and under-construction lines are gone from the game's map, along with the shapes of underground platforms. No style mod can bring them back, because the data isn't on your disk.
+1.19 replaced the map. It's built in the [OpenMapTiles](https://openmaptiles.org/schema/) format, which keeps railways in use (heritage lines included) and drops disused, abandoned, proposed and under-construction ones. The game's developer said on the NIMBY Rails Discord (23 July 2026) that the default map holds whatever OpenMapTiles includes, and that they don't make editorial choices about it. That's why those lines are gone from the game's map, along with some underground platforms. No style mod can bring them back, because the data isn't on your disk.
 
 To see them in 1.19 you need a map source that still has them:
 
